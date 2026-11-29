@@ -14,6 +14,7 @@ import {
 } from '@/lib/scoring';
 import { hasHealthDataConsent } from '@/components/consent/ConsentModal';
 import { guessCategoryTagsFromName, isFoodCategoryTag, isBroadCategoryTag } from '@/lib/categoryGuess';
+import { computeNutriScore } from '@/lib/nutriscore';
 
 
 interface Props {
@@ -40,7 +41,7 @@ interface Candidate {
 // a candidate must prove its subgroup BY NAME (community tags are unreliable:
 // a Sanex shower gel tagged en:shampoos kept surfacing for shampoos).
 // v18: catalog checked for every tag, cosmetics may prove subgroup by tag.
-const CACHE_PREFIX = 'maseya_alts_v19::';
+const CACHE_PREFIX = 'maseya_alts_v20::';
 const FETCH_TIMEOUT_MS = 8000;
 /**
  * Meaningful-improvement rule (v16). An alternative is only worth showing when
@@ -233,6 +234,7 @@ interface CatalogItem {
   ingredients_text: string | null;
   image_url: string | null;
   source: string | null;
+  nutriments: Record<string, unknown> | null;
 }
 
 const normalizeSource = (source: string | null): ProductData['source'] => {
@@ -312,12 +314,13 @@ const loadProfile = (): Record<string, unknown> | null => {
  * Data floor per candidate. A product we cannot really evaluate must never be
  * recommended (real case: "No Frizz", shown without an ingredient list).
  * Cosmetics need a REAL, parseable INCI list (high confidence); food needs a
- * Nutri-Score and a usable label.
+ * Nutri-Score and a usable label, or sufficient catalog nutrition to compute it.
  */
 export const passesDataFloor = (
   pd: ProductData,
   flaggedList: ReturnType<typeof flagIngredients>,
 ): boolean => {
+  if (!(pd.ingredients_text || '').trim() || flaggedList.length === 0) return false;
   const conf = evaluateDataConfidence(pd);
   if (pd.category === 'cosmetic') {
     if ((pd.ingredients_text || '').trim().length < 30) return false;
@@ -325,7 +328,16 @@ export const passesDataFloor = (
     return flaggedList.length >= 5;
   }
   if (pd.category === 'food') {
-    if (!pd.nutriscore_grade) return false;
+    if (!pd.nutriscore_grade) {
+      if (!isFromCatalog(pd) || conf.level !== 'high') return false;
+      const raw = pd.raw as Record<string, unknown>;
+      const nutriments = raw.nutriments;
+      if (!nutriments || typeof nutriments !== 'object' || Array.isArray(nutriments)) return false;
+      const tags = pickCategoryTags(raw);
+      // Same nutrition engine as the result page: energy, saturated fat,
+      // sugars and salt/sodium must allow a real score, not an ingredient fallback.
+      return computeNutriScore(nutriments as Record<string, unknown>, tags, raw) !== null;
+    }
     return conf.level === 'high' || conf.level === 'medium';
   }
   return false;
@@ -417,6 +429,7 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<Candidate[] | null>(null);
+  const [searchIncomplete, setSearchIncomplete] = useState(false);
 
   // Eligible when the product has any category (food/cosmetic) AND its raw
   // payload includes a categories_tags array — regardless of the source
@@ -444,6 +457,7 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
   const guessedTagsKey = guessedCategoryTags.join('|');
 
   useEffect(() => {
+    setSearchIncomplete(false);
     if (!eligible) {
       setItems(null);
       return;
@@ -506,15 +520,19 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
           return;
         }
 
+        let externalSearchFailed = false;
         const fetchTag = async (
           tag: string,
           pageSize = 24,
           sort = 'unique_scans_n',
         ): Promise<SearchItem[]> => {
+          // Do not keep requesting a rate-limited or unreachable public service.
+          if (externalSearchFailed) return [];
           try {
             const res = await fetch(buildUrl(tag, pageSize, sort), { signal: controller.signal });
-            if (!res.ok) return [];
+            if (!res.ok) throw new Error(`Search HTTP ${res.status}`);
             const json = (await res.json()) as { products?: SearchItem[] };
+            if (!Array.isArray(json.products)) throw new Error('Invalid search response');
             // Strict client-side safety net: candidate MUST declare
             // countries_tags AND include en:spain. Previously we accepted
             // products without countries_tags, which let non-Spanish items
@@ -522,8 +540,8 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
             return (json.products || []).filter(
               p => Array.isArray(p.countries_tags) && p.countries_tags.includes(COUNTRY_TAG)
             );
-          } catch (e) {
-            if (controller.signal.aborted) throw e;
+          } catch {
+            externalSearchFailed = true;
             return [];
           }
         };
@@ -570,7 +588,7 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
           stats.raw += 1;
           if (!pd.barcode || seenCodes.has(pd.barcode)) { stats.dupe += 1; return; }
           if (isDisallowedCandidate(pd, cat, tagSet, currentGroup)) { stats.incompatible += 1; return; }
-          // Data floor per candidate: food needs a nutriscore, cosmetic needs
+          // Data floor per candidate: food needs a grade or usable catalog nutrition, cosmetic needs
           // a real parseable INCI list. Prevents empty "shell" entries from
           // scoring 100 and drowning real products.
           const candidateFlagged = flagIngredients(pd);
@@ -592,7 +610,7 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
         // OFF/OBF must never discard a tag before we look at home.
         const { data: catalogRows, error: catalogError } = await supabase
           .from('maseya_products')
-          .select('barcode, product_name, brand, category, category_tag, ingredients_text, image_url, source')
+          .select('barcode, product_name, brand, category, category_tag, ingredients_text, image_url, source, nutriments')
           .eq('category', cat)
           .in('category_tag', tagCandidates)
           .neq('barcode', current.barcode)
@@ -651,6 +669,7 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
             const fromCatalog = isFromCatalog(c.data);
             const full = toProductData({ ...json.product, code: c.data.barcode }, c.data.source, cat);
             if (!full) return;
+            if (fromCatalog) full.raw[CATALOG_MARK] = true;
             const fl = flagIngredients(full);
             // Re-validate with the FULL record: the search payload can hide the
             // real category/name (this is how a shower gel slipped through as a
@@ -685,7 +704,12 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
 
 
         if (cancelled) return;
-        try { sessionStorage.setItem(cacheKey, JSON.stringify(top)); } catch {}
+        const incomplete = externalSearchFailed || !!catalogError;
+        setSearchIncomplete(incomplete);
+        // A partial search must not become a cached assertion of absence.
+        if (!incomplete) {
+          try { sessionStorage.setItem(cacheKey, JSON.stringify(top)); } catch {}
+        }
         // Only report a real, rendered list. An empty result renders nothing,
         // so firing `alternatives_shown` with count 0 was pure noise.
         if (top.length > 0) track('alternatives_shown', { count: top.length });
@@ -693,8 +717,8 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
       } catch (e) {
         if (!cancelled) {
           console.warn('[alternatives] fetch failed', e);
-          // A failed search is not "no alternatives": show nothing.
-          setItems(null);
+          setSearchIncomplete(true);
+          setItems([]);
         }
       } finally {
         clearTimeout(timeout);
@@ -732,7 +756,9 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
   if (!items) return null;
 
   if (items.length === 0) {
-    const msg = noCategory
+    const msg = searchIncomplete
+      ? 'No hemos podido completar la búsqueda de alternativas. No significa que no existan opciones mejores.'
+      : noCategory
       ? 'No hemos podido identificar el tipo de producto, así que no podemos buscar alternativas.'
       : 'Hemos buscado y no hay ninguna alternativa que mejore claramente a este producto.';
     return (
@@ -748,6 +774,11 @@ export const Alternatives = ({ current, currentScore, profile: profileProp, cons
   return (
     <div>
       <h3 className="font-display font-semibold mb-3">{title}</h3>
+      {searchIncomplete && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          No hemos podido completar la búsqueda externa; estas son las opciones que hemos podido comprobar.
+        </p>
+      )}
       <div className="space-y-2">
         {items.map(({ data, score, label, flagged }) => {
           // Top 3 ingredients to show as chips: prioritise problematic ones
