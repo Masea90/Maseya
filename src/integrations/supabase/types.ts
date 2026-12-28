@@ -20,6 +20,7 @@ export type Database = {
           key: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
@@ -41,6 +42,7 @@ export type Database = {
           session_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event: string
@@ -70,6 +72,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -102,6 +105,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -130,6 +134,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -153,6 +158,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           barcode: string
           created_at?: string
@@ -185,6 +191,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           context?: Json | null
           created_at?: string
@@ -239,6 +246,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allergies?: string[] | null
           completion_pct?: number | null
@@ -292,6 +300,7 @@ export type Database = {
           status: string
           suggested_level: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           confidence?: number | null
@@ -344,6 +353,7 @@ export type Database = {
           updated_at: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           barcode: string
           brand?: string | null
@@ -391,6 +401,7 @@ export type Database = {
           language: string
           last_used_at: string
         }
+        ComputedFields: never
         Insert: {
           analysis: string
           barcode: string
@@ -421,6 +432,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -445,6 +457,7 @@ export type Database = {
           user_id: string
           year_month: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           id?: string
@@ -472,6 +485,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: Json | null
@@ -498,19 +512,20 @@ export type Database = {
         Row: {
           barcode: string
           last_updated: string
-          product_data: Json
+          product_data: NonNullable<Json>
           source: string
         }
+        ComputedFields: never
         Insert: {
           barcode: string
           last_updated?: string
-          product_data: Json
+          product_data: NonNullable<Json>
           source: string
         }
         Update: {
           barcode?: string
           last_updated?: string
-          product_data?: Json
+          product_data?: NonNullable<Json>
           source?: string
         }
         Relationships: []
@@ -543,6 +558,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           age_range?: string | null
           avatar_url?: string | null
@@ -607,6 +623,7 @@ export type Database = {
           tip_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           sent_at?: string
@@ -641,6 +658,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -671,6 +689,7 @@ export type Database = {
           title: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           body: string
@@ -694,16 +713,17 @@ export type Database = {
       scan_alternatives: {
         Row: {
           alt_barcode: string | null
-          alt_data: Json
+          alt_data: NonNullable<Json>
           created_at: string
           id: string
           position: number | null
           reason: string | null
           scan_id: string
         }
+        ComputedFields: never
         Insert: {
           alt_barcode?: string | null
-          alt_data: Json
+          alt_data: NonNullable<Json>
           created_at?: string
           id?: string
           position?: number | null
@@ -712,7 +732,7 @@ export type Database = {
         }
         Update: {
           alt_barcode?: string | null
-          alt_data?: Json
+          alt_data?: NonNullable<Json>
           created_at?: string
           id?: string
           position?: number | null
@@ -735,24 +755,25 @@ export type Database = {
           barcode: string | null
           category: string | null
           id: string
-          product_data: Json
+          product_data: NonNullable<Json>
           product_image: string | null
           product_name: string | null
           scanned_at: string
-          scores: Json
+          scores: NonNullable<Json>
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_explanation?: string | null
           barcode?: string | null
           category?: string | null
           id?: string
-          product_data?: Json
+          product_data?: NonNullable<Json>
           product_image?: string | null
           product_name?: string | null
           scanned_at?: string
-          scores?: Json
+          scores?: NonNullable<Json>
           source: string
           user_id: string
         }
@@ -761,11 +782,11 @@ export type Database = {
           barcode?: string | null
           category?: string | null
           id?: string
-          product_data?: Json
+          product_data?: NonNullable<Json>
           product_image?: string | null
           product_name?: string | null
           scanned_at?: string
-          scores?: Json
+          scores?: NonNullable<Json>
           source?: string
           user_id?: string
         }
@@ -783,6 +804,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_period_end?: string | null
@@ -815,6 +837,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -839,6 +862,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -862,6 +886,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -904,7 +929,7 @@ export type Database = {
         }[]
       }
       admin_camera_denials: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           events: number
           reason: string
@@ -913,7 +938,7 @@ export type Database = {
         }[]
       }
       admin_candidates_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           approved: number
           pending: number
@@ -946,7 +971,7 @@ export type Database = {
         }
       }
       admin_feedback_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           pending: number
           resolved: number
@@ -969,7 +994,7 @@ export type Database = {
         }[]
       }
       admin_funnel: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           sessions: number
           step: string
@@ -978,7 +1003,7 @@ export type Database = {
         }[]
       }
       admin_mira_cache_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           button_click_7d: number
           button_shown_7d: number
@@ -992,7 +1017,7 @@ export type Database = {
         }[]
       }
       admin_pulse: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_users_7d: number
           new_users_7d: number
@@ -1068,7 +1093,7 @@ export type Database = {
         Returns: undefined
       }
       admin_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_users_7d: number
           products_added_7d: number
@@ -1088,7 +1113,7 @@ export type Database = {
         }[]
       }
       admin_usage_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           not_found_pct: number
           photo_error: number
