@@ -1618,7 +1618,7 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
     tags: ['en:blue-cheeses', 'en:soft-cheeses', 'en:mould-ripened-cheeses'],
     // Heat-treated / stirred cheeses are not ripened soft cheeses.
     excludes: ['queso fresco batido', 'queso batido', 'queso fundido', 'queso curado rallado'],
-    excludeTags: ['en:processed-cheeses'],
+    excludeTags: ['en:processed-cheeses', 'en:canelloni'],
 
     text: {
       es: 'Queso blando o de corteza enmohecida: aunque esté pasteurizado, la Listeria puede crecer durante la maduración; se recomienda tomarlo solo cocinado a más de 70 °C durante al menos 2 minutos',
@@ -1642,8 +1642,10 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
       'jamón de york', 'jamon de york', 'pavo cocido', 'pechuga de pavo', 'pechuga de pollo',
       'fiambre de pollo', 'fiambre de pavo', 'salchichas cocidas', 'salchicha cocida',
       'frankfurt', 'chopped', 'cooked ham', 'jambon cuit',
+      // A flavour, not the meat itself (snacks, crisps).
+      'sabor jamón', 'sabor jamon', 'sabor a jamón', 'sabor a jamon', 'sabor chorizo', 'sabor a chorizo',
     ],
-    excludeTags: ['en:cooked-hams', 'en:mortadella', 'en:hot-dogs', 'en:cooked-poultry'],
+    excludeTags: ['en:cooked-hams', 'en:mortadella', 'en:hot-dogs', 'en:cooked-poultry', 'en:canned-legumes'],
     text: {
       es: 'Embutido curado crudo: riesgo de toxoplasmosis; es seguro si se cocina a más de 70 °C durante 2 minutos en el centro del producto',
       en: 'Raw cured meat: toxoplasmosis risk; it is safe if cooked above 70 °C for 2 minutes in the centre of the product',
@@ -1673,7 +1675,13 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
       'pate d amande', 'pasta de datiles', 'pasta de dátiles', 'pasta de coco',
       'pasta de cacahuete', 'pasta de almendra', 'pasta quebrada', 'pasta filo',
       'pasta brisa', 'masa de pizza', 'masa quebrada',
+      // AESAN lists canned, shelf-stable pâté as safe. Only an explicit signal
+      // cancels the warning: when storage is unknown, it still warns.
+      'en lata', 'enlatado', 'enlatada', 'en conserva', 'esterilizado', 'esterilizada',
+      'conservar en lugar fresco y seco', 'conservar en ambiente fresco y seco',
+      'conservar a temperatura ambiente',
     ],
+    excludeTags: ['en:canned-foods', 'en:canned-meats'],
     text: {
       es: 'Patés y foie refrigerados: se desaconsejan en el embarazo por el riesgo de listeriosis',
       en: 'Chilled pâté and foie gras: not advised during pregnancy due to listeriosis risk',
@@ -1681,6 +1689,12 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
     },
   },
   {
+    // CAVEAT: this rule is matched on "name + tags", but for products that
+    // arrive live from Open Food Facts (not from the Maseya catalogue) those
+    // tags include OFF's ingredient tags (`ingredients_tags`, via tagsAsText).
+    // So outside the catalogue it is NOT strictly name-and-category only: a
+    // dish with cooked ham as an ingredient can still match. Not measured and
+    // not fixed as of 29/12/2026 — do not assume otherwise.
     id: 'cooked-deli-meat',
     level: 'B',
     keywords: [
@@ -1821,6 +1835,9 @@ export interface PregnancyFinding {
 /**
  * Evaluate the AESAN pregnancy food rules against a product.
  * Matching runs on product name + brand + ingredients + tags, word-complete.
+ * Exceptions: `cooked-deli-meat` matches on name + tags; `cured-meat` and
+ * `soft-cheese` match on name + category tags, with ingredients only as a
+ * second signal when the name says the product itself is that kind of food.
  */
 export function pregnancyFoodFindings(p: ProductData, language?: string): PregnancyFinding[] {
   if (p.category !== 'food') return [];
@@ -1831,16 +1848,31 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
   const catsText = catsTags.map(t => t.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ')).join(' ');
   const haystack = `${p.name || ''} ${p.brand || ''} ${p.ingredients_text || ''} ${tagsAsText(p)} ${catsText}`;
 
+  const nameAndCats = `${p.name || ''} ${catsText}`;
+  // Dishes that are always cooked with the cured meat / cheese inside. Checked
+  // on the product name only. Short on purpose: when in doubt, the warning stays.
+  const COOKED_DISH_NAMES = ['lentejas', 'macarrones', 'canelones'];
+  // Words in the name that say the product itself is a cheese / charcuterie:
+  // only then may a keyword found in the ingredients list fire the rule.
+  const OWN_PRODUCT_WORDS: Record<string, string[]> = {
+    'soft-cheese': ['queso', 'cheese', 'fromage', 'formatge', 'queijo'],
+    'cured-meat': ['embutido', 'surtido', 'tabla', 'ibérico', 'iberico', 'charcutería', 'charcuteria'],
+  };
   const out: PregnancyFinding[] = [];
   for (const rule of PREGNANCY_FOOD_RULES) {
     if (rule.excludes && firstTerm(haystack, rule.excludes)) continue;
     if (rule.excludeTags && rule.excludeTags.some(t => catsTags.includes(t))) continue;
     const tagHit = rule.tags ? rule.tags.some(t => catsTags.includes(t)) : false;
 
+    const nameScoped = rule.id === 'cured-meat' || rule.id === 'soft-cheese';
+    if (nameScoped && firstTerm(p.name || '', COOKED_DISH_NAMES)) continue;
     const ruleHaystack = rule.id === 'cooked-deli-meat'
       ? `${p.name || ''} ${tagsAsText(p)} ${catsText}`
-      : haystack;
+      : nameScoped ? nameAndCats : haystack;
     let term = firstTerm(ruleHaystack, rule.keywords);
+    if (!term && nameScoped && firstTerm(nameAndCats, OWN_PRODUCT_WORDS[rule.id])) {
+      term = firstTerm(haystack, rule.keywords);
+    }
     // Ambiguous words need a second signal before they can warn.
     if (!term && !tagHit && rule.weakKeywords) {
       const weak = firstTerm(ruleHaystack, rule.weakKeywords);

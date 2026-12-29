@@ -103,3 +103,78 @@ test('los textos de temperatura respetan la formulación de AESAN en los tres id
     assert.ok(!softText.includes('centro') && !softText.includes('centre'), `${language}: el queso no añade el centro`);
   }
 });
+
+// --- Avisos que deben mantenerse y platos cocinados que no deben avisar ---
+// Para ampliar: añade el producto real a la lista que corresponda.
+
+// Incluye CHORIZO CRIOLLO AL HORNO: no se sabe si se vende asado o crudo, así que avisa.
+const curedMeatCases: Fixture[] = [
+  { barcode: "8421384009724", name: "Jamón serrano", ingredients: "Jamón de cerdo, sal, conservadores (E-252,E-250)", categoryTag: null },
+  { barcode: "8421384012014", name: "Jamón Serrano", ingredients: "Jamón de cerdo, sal, azúcar, antioxidantes (E-331, E-301) y conservadores (E-252, E-250)", categoryTag: null },
+  { barcode: "8480000551085", name: "Fuet espetec extra", ingredients: "Pork shoulder, bacon, ham and lean pork, salt, lactose (from milk), spices, antioxidant (sodium ascorbate), preservative (potassium nitrate). Natural edible casing", categoryTag: null },
+  { barcode: "200314913038", name: "Lomo Embuchado", ingredients: "Lomo embuchado. Para elaborar 100 g de lomo embuchado, se han utilizado 166 g de carne de lomo de cerdo. Ingredientes: lomo de cerdo, sal, especias, dextrosa, antioxidante: ascorbato sódico; conservadores: nitrito sódico, nitrato potásico; fermentos.", categoryTag: "en:cured-loin" },
+  { barcode: "2602063002793", name: "CHORIZO CRUD. CURADO EXTRA LALINENSE KG", ingredients: "Ingredientes:Carne de cerdo, pimenton, sal y ajo. Tripa de cerdo natural.", categoryTag: "en:chorizos" },
+  { barcode: "2659118005391", name: "SALSITXÓ", ingredients: "INGREDIENTES: carne cerdo de cebo iberico, sal, LACTOSA, especias, dextrina, PROTEINA DE SOJA, azucar, estabilizante e-450iii, PROTEINA LACTEA, pimienta negra, antioxidantes e-316, conservadores, e-252, e-250, colorante e-120, PUEDE CONTENER: MOSTAZA.", categoryTag: "en:salamis" },
+  { barcode: "8436009658256", name: "CHORIZO CRIOLLO AL HORNO", ingredients: "PAPADA DE CERDO (40%), MAGRO DE CERDO (33%), AGUA, PROTEÍNA DE SOJA, SAL, FÉCULA DE PATATA, DEXTROSA, ESTABILIZANTES (E-450i, E-451i), ESPECIAS, EXTRACTO DE ESPECIAS, CONSERVANTES (E-252i, E-250i), POTENCIADOR DEL SABOR (E-621), ANTIOXIDANTES (E-301, E-331iii), AROMAS NATURALES, COLORANTE (E-120)", categoryTag: "en:chorizos" },
+];
+
+const softCheeseCases: Fixture[] = [
+  { barcode: "3560070149278", name: "Feta", ingredients: "_Leche_ de oveja pasteurizada (70% mín.), _leche_ de cabra pasteurizada (30% máx.), sal, coagulante microbiano, fermentos _lácticos_.", categoryTag: null },
+  { barcode: "4056489163534", name: "Burrata", ingredients: "pasteurized cow's milk, 48% cream, table salt, microbial rennet, cheese cultures, acidity regulator: lactic acid, preservative: sorbic acid,", categoryTag: null },
+  { barcode: "8480010249439", name: "Burrata De Búfala", ingredients: "Queso fresco de búfala de pasta hilada con nata. Ingredientes: Leche pasteurizada de búfala, nata de búfala (40%), suero de leche, sal y cuajo.", categoryTag: "en:buffalo-milk-cheeses" },
+  { barcode: "8480000511911", name: "Queso fresco vaca", ingredients: "LECHE DE VACA PASTEURIZADA, SAL, Y CUAJO MICROBIANO.", categoryTag: "en:pasteurized-cheeses" },
+  { barcode: "8480000511973", name: "Queso feta", ingredients: "Leche de oveja y cabra pasteurizada, sal fermentos lácticos, cuajo. Salmuera: agua, sal. 43% materia grasas sobre extracto seco", categoryTag: null },
+  { barcode: "20002183", name: "Cottage Cheese", ingredients: "Queso fresco leche devaca cultivos microbianos [contienen leche), cuajo microbiano), sal.", categoryTag: null },
+  { barcode: "8480000609632", name: "Queso fresco cottage", ingredients: "Leche de vaca desnatada pasteurizada, \r\nnata, \r\nsal, \r\nconservador (E202), \r\nfermentos lácticos, \r\ncuajo microbiano.", categoryTag: null },
+  { barcode: "8480017324399", name: "QUESO FRESCO COTTAGE", ingredients: "Ingredientes: leche desnatada pasteurizada de vaca, nata, sal, coagulante de leche microbiano, fermentos lácticos y conservador (E202). Origen de la leche: España.", categoryTag: "en:cottage-cheeses" },
+  { barcode: "3245414229228", name: "Queso fresco", ingredients: "_Leche_ pasteurizada de cabra, fermentos _lácticos_, sal, cuajo.\nOrigen de la leche: Francia.", categoryTag: "en:fresh-goat-cheese" },
+  { barcode: "8436039431768", name: "Selection 5 QUESOS", ingredients: "Mozzarella fundida con queso azul (30%): mozzarella (leche pasteurizada de vaca), queso azul (leche pasteurizada de vaca), mantequilla, proteína de la leche, almidón, gelatina, sales de fundido (E 331, E 339, E 452), sal, estabilizante (E 470) y conservador (E 202). Emmental 25%: leche pasteurizada de vaca, sal, fermentos lácticos (leche) y cuajo. Gouda 25%: leche pasteurizada de vaca, cuajo, fermentos lácticos (leche) y sal. Cheddar Rojo 20%: leche pasteurizada de vaca, cuajo, fermentos lácticos (leche), sal y colorante (E 160a (iii)). Antiapelmazante (almidón de patata).", categoryTag: "en:grated-cheese" },
+];
+
+const cookedDishCases: Fixture[] = [
+  { barcode: "7613287014689", name: "Cocido Madrileño -30% Sal y grasas", ingredients: "Ingredientes: garbanzos cocidos 50,9% (agua, garbanzos 21,2%), salsa (agua, carne de pollo, cebolla, puerro, tomate concentrado, puré de garbanzos, sal, aceite de oliva 0,1%, ajo, pimentón, laurel), carne de vacuno 7,0%, chorizo extra 4,9% (carne y grasa de cerdo, pimentón, sal, ajo), panceta ahumada 3,1% (panceta de cerdo, sal, humo natural), zanahoria.", categoryTag: "en:canned-legumes" },
+  { barcode: "8410416002420", name: "Lentejas con Chorizo", ingredients: "INGREDIENTES: Lentejas cocidas (45%), agua, verduras en proporción variable (9%) (cebolla y zanahoria), chorizo ahumado (5%), aceite refinado de girasol, tomate concentrado, sal, azúcar, almidón de dulce, laurel y pimentón. Soja. Ingredientes con información para ALÉRGENOS: Puede contener trazas de gluten (trigo, cebada, centeno), leche y derivados (incluida lactosa) y mostaza.", categoryTag: "en:prepared-dishes" },
+  { barcode: "8410416013204", name: "Macarrones con Chorizo en Salsa de Tomate", ingredients: "Pasta cocida (50%) (gluten y huevo): sémola de trigo duro, huevo (20%)), salsa de tomate (40%) (tomate triturado, aceite de oliva virgen extra, almidón de maíz, azúcar, sal, especias), chorizo (10%) (carne de cerdo, pimentón, sal, ajo). CONSERVACIÓN: Conservar en ambiente fresco y seco. INGREDIENTES PARA ALÉRGICOS: Puede contener trazas de soja, leche y derivados (incluida lactosa).", categoryTag: "en:ready-meals" },
+  { barcode: "8402001010187", name: "Tortitas de maíz sabor jamón serrano", ingredients: null, categoryTag: null },
+  { barcode: "8434702003458", name: "Canelones de Espinacas y Queso Fresco", ingredients: "INGREDIENTES: Leche pasteurizada en polvo reconstituida, espinacas (23,5%), pasta fresca al huevo (23,5%) (sémola de trigo duro, agua, huevo, sal), queso fresco (17%), aceite de girasol, queso Grana Padano (2%), almidón modificado de maíz, sal, azúcar, especias.", categoryTag: "en:canelloni" },
+];
+
+test('los embutidos curados de control siguen avisando con nivel B', () => {
+  for (const fixture of curedMeatCases) {
+    const findings = pregnancyFoodFindings(food(fixture), 'es');
+    assert.deepEqual(findingShape(findings), [{ id: 'cured-meat', level: 'B' }], fixture.barcode);
+  }
+});
+
+test('los quesos blandos de control siguen avisando con nivel B', () => {
+  for (const fixture of softCheeseCases) {
+    const findings = pregnancyFoodFindings(food(fixture), 'es');
+    assert.deepEqual(findingShape(findings), [{ id: 'soft-cheese', level: 'B' }], fixture.barcode);
+  }
+});
+
+test('los platos cocinados y los sabores no generan aviso de embarazo', () => {
+  for (const fixture of cookedDishCases) {
+    const findings = pregnancyFoodFindings(food(fixture), 'es');
+    assert.deepEqual(findingShape(findings), [], fixture.barcode);
+  }
+});
+
+test('el paté solo deja de avisar con una señal explícita de conserva estable', () => {
+  const liver = 'Hígado de cerdo (30%), tocino, agua, sal, especias';
+  const unknown = food({ barcode: 'test-pate-unknown', name: 'Paté de hígado de cerdo', ingredients: liver, categoryTag: 'en:pates' });
+  const canned = food({ barcode: 'test-pate-canned', name: 'Paté de hígado de cerdo en lata', ingredients: liver, categoryTag: 'en:pates' });
+  const shelf = food({ barcode: 'test-pate-shelf', name: 'Paté de hígado de cerdo', ingredients: `${liver}. Conservar en lugar fresco y seco.`, categoryTag: 'en:pates' });
+  const cannedTag = food({ barcode: 'test-pate-tag', name: 'Paté de hígado de cerdo', ingredients: liver, categoryTag: 'en:canned-meats' });
+  assert.deepEqual(findingShape(pregnancyFoodFindings(unknown, 'es')), [{ id: 'pate', level: 'B' }]);
+  assert.deepEqual(findingShape(pregnancyFoodFindings(canned, 'es')), []);
+  assert.deepEqual(findingShape(pregnancyFoodFindings(shelf, 'es')), []);
+  assert.deepEqual(findingShape(pregnancyFoodFindings(cannedTag, 'es')), []);
+});
+
+test('los ingredientes solo cuentan si el nombre dice que el producto es de esa clase', () => {
+  const stew = food({ barcode: 'test-stew', name: 'Fabada asturiana', ingredients: 'Alubias, agua, chorizo, morcilla, sal', categoryTag: null });
+  const board = food({ barcode: 'test-board', name: 'Surtido ibérico', ingredients: 'Chorizo ibérico, salchichón ibérico', categoryTag: null });
+  assert.deepEqual(findingShape(pregnancyFoodFindings(stew, 'es')), []);
+  assert.deepEqual(findingShape(pregnancyFoodFindings(board, 'es')), [{ id: 'cured-meat', level: 'B' }]);
+});
