@@ -1883,9 +1883,16 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
   const catsTags = (Array.isArray(raw.categories_tags) ? raw.categories_tags as string[] : [])
     .map(t => String(t).toLowerCase());
   const catsText = catsTags.map(t => t.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ')).join(' ');
-  const haystack = `${p.name || ''} ${p.brand || ''} ${p.ingredients_text || ''} ${tagsAsText(p)} ${catsText}`;
+  // Open Food Facts marks allergens as "_Leche_ cruda" and organic items with
+  // "*"; photographed labels carry line breaks. All three split multi-word
+  // phrases ("leche cruda") and silently hid warnings, so they are removed
+  // from the text these rules read. Pregnancy rules only: the shared keyword
+  // search (`norm`) is deliberately left untouched.
+  const clean = (s: string | null | undefined) => String(s || '').replace(/[_*]/g, '').replace(/\s+/g, ' ');
+  const name = clean(p.name);
+  const haystack = `${name} ${p.brand || ''} ${clean(p.ingredients_text)} ${tagsAsText(p)} ${catsText}`;
 
-  const nameAndCats = `${p.name || ''} ${catsText}`;
+  const nameAndCats = `${name} ${catsText}`;
   // Dishes that are always cooked with the cured meat / cheese inside. Checked
   // on the product name only. Short on purpose: when in doubt, the warning stays.
   const COOKED_DISH_NAMES = ['lentejas', 'macarrones', 'canelones'];
@@ -1902,12 +1909,12 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
     const tagHit = rule.tags ? rule.tags.some(t => catsTags.includes(t)) : false;
 
     const nameScoped = rule.id === 'cured-meat' || rule.id === 'soft-cheese';
-    if (nameScoped && firstTerm(p.name || '', COOKED_DISH_NAMES)) continue;
+    if (nameScoped && firstTerm(name, COOKED_DISH_NAMES)) continue;
     const nameOnly = rule.id === 'sliced-grated-cheese';
     // Same listeriosis risk already warned by another cheese rule: one warning.
     if (nameOnly && out.some(f => f.id === 'soft-cheese' || f.id === 'raw-milk')) continue;
     const ruleHaystack = rule.id === 'cooked-deli-meat'
-      ? `${p.name || ''} ${tagsAsText(p)} ${catsText}`
+      ? `${name} ${tagsAsText(p)} ${catsText}`
       : (nameScoped || nameOnly) ? nameAndCats : haystack;
     let term = firstTerm(ruleHaystack, rule.keywords);
     if (!term && nameScoped && firstTerm(nameAndCats, OWN_PRODUCT_WORDS[rule.id])) {
@@ -1944,6 +1951,11 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
       text: `${rule.text[lang]}${detail}. ${PREG_AESAN_NOTE[lang]}`,
     });
 
+  }
+  // The "low risk" note for aged raw-milk cheese is about a whole wedge: next
+  // to the industrially sliced/grated warning it reads as a contradiction.
+  if (out.some(f => f.id === 'sliced-grated-cheese')) {
+    return out.filter(f => f.id !== 'raw-milk-hard-cheese');
   }
   return out;
 }

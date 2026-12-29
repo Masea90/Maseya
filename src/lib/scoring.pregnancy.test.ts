@@ -179,12 +179,14 @@ test('los ingredientes solo cuentan si el nombre dice que el producto es de esa 
 });
 
 // --- Queso loncheado o rallado industrial (AESAN, folleto de listeriosis) ---
-// El parmesano rallado conserva además su nota informativa de leche cruda (nivel C, sin penalización).
+// El parmesano y el Grana Padano rallados son de leche cruda: la nota de «riesgo bajo» se oculta
+// cuando salta este aviso, porque vale para la cuña entera y no para el rallado industrial.
 const slicedGratedCheeseCases: Array<Fixture & { expected: ExpectedFinding[] }> = [
   { barcode: "3560070179886", name: "Emmental Lonchas", ingredients: "_Leche_ pasteurizada de vaca, sal, fermentos _lácticos_, coagulante microbiano. Origen de la leche: la UE.", categoryTag: null, expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
   { barcode: "3270190207696", name: "Emmental rallado", ingredients: "_Leche_ pasteurizada de vaca, sal, fermentos lácticos (contiene l_eche_), enzima coagulante. Leche origen Francia.", categoryTag: null, expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
   { barcode: "8480010205404", name: "Queso rallado mozarella", ingredients: null, categoryTag: "en:grated-cheese", expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
-  { barcode: "3560070157198", name: "Queso rallado parmesano", ingredients: "Leche cruda de vaca, sal, cuajo de ternera.", categoryTag: "en:parmigiano-reggiano", expected: [{ id: 'raw-milk-hard-cheese', level: 'C' }, { id: 'sliced-grated-cheese', level: 'B' }] },
+  { barcode: "3560070157198", name: "Queso rallado parmesano", ingredients: "Leche cruda de vaca, sal, cuajo de ternera.", categoryTag: "en:parmigiano-reggiano", expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
+  { barcode: "4056489192923", name: "Grana Padano DOP rallado", ingredients: "_Leche_ cruda, sal, cuajo, conservador: lisozima de _huevo_.", categoryTag: null, expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
 ];
 
 test('los quesos loncheados o rallados industriales avisan con nivel B', () => {
@@ -222,5 +224,49 @@ test('el texto del queso loncheado o rallado propone queso entero y cita a AESAN
   for (const [language, ...parts] of fragments) {
     const text = pregnancyFoodFindings(grated, language).find(f => f.id === 'sliced-grated-cheese')?.text || '';
     for (const part of parts) assert.ok(text.includes(part), `${language}: ${part}`);
+  }
+});
+
+// --- Marcas de alérgeno y saltos de línea que partían las frases ---
+// Open Food Facts escribe «_Leche_ cruda»: el guion bajo partía «leche cruda» y la regla no la veía.
+
+const hardRawMilkCases: Array<Fixture & { expected: ExpectedFinding[] }> = [
+  { barcode: "3560070930036", name: "Comté", ingredients: "_Leche_ cruda de vaca, sal, fermentos _lácticos_, cuajo.", categoryTag: null, expected: [{ id: 'raw-milk-hard-cheese', level: 'C' }] },
+  { barcode: "3560071455804", name: "Grana Padano", ingredients: "_Leche_ cruda de vaca, sal, cuajo, conservador: lisozima de _huevo_.", categoryTag: null, expected: [{ id: 'raw-milk-hard-cheese', level: 'C' }] },
+];
+
+// Productos reales de Open Food Facts (no están en el catálogo), leídos el 29/12/2026.
+const offRawMilkSoftCheeses = [
+  { barcode: "2456495059364", name: "Reblochon de Savoie", ingredients: "_Lait_ cru, sel, ferments, présure.", categoriesTags: ["en:dairies", "en:fermented-foods", "en:fermented-milk-products", "en:cheeses", "en:cow-cheeses", "en:uncooked-pressed-cheeses", "en:french-cheeses", "en:reblochon"] },
+  { barcode: "3360950000084", name: "Reblochon de Savoie", ingredients: "_Lait_ cru de vache, ferments (dont _lait_), sel, présure", categoriesTags: ["en:dairies", "en:fermented-foods", "en:fermented-milk-products", "en:cheeses", "en:cow-cheeses", "en:uncooked-pressed-cheeses", "en:french-cheeses", "en:reblochon"] },
+];
+
+test('los quesos curados de leche cruda con «_Leche_ cruda» muestran su nota informativa', () => {
+  for (const fixture of hardRawMilkCases) {
+    const findings = pregnancyFoodFindings(food(fixture), 'es');
+    assert.deepEqual(findingShape(findings), fixture.expected, fixture.barcode);
+  }
+});
+
+test('los Reblochon reales de leche cruda salen como «No apto» (nivel A)', () => {
+  for (const item of offRawMilkSoftCheeses) {
+    const product: ProductData = {
+      ...food({ barcode: item.barcode, name: item.name, ingredients: item.ingredients, categoryTag: null }),
+      raw: { categories_tags: item.categoriesTags },
+    };
+    const findings = findingShape(pregnancyFoodFindings(product, 'es'));
+    assert.ok(findings.some(f => f.id === 'raw-milk' && f.level === 'A'), item.barcode);
+  }
+});
+
+test('guiones bajos, asteriscos y saltos de línea no esconden la leche cruda', () => {
+  const texts = ['_Lait_ cru de vache, sel, ferments', 'Lait* cru de vache*, sel', 'Leche\r\ncruda de vaca, sal', '_Leche_  cruda de oveja'];
+  for (const ingredients of texts) {
+    const brie = food({ barcode: 'test-brie', name: 'Brie de Meaux', ingredients, categoryTag: null });
+    assert.deepEqual(
+      findingShape(pregnancyFoodFindings(brie, 'es')),
+      [{ id: 'raw-milk', level: 'A' }, { id: 'soft-cheese', level: 'B' }],
+      ingredients,
+    );
   }
 });
