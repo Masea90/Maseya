@@ -1627,6 +1627,42 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
     },
   },
   {
+    // AESAN listeriosis leaflet, "Evita": industrially sliced or grated cheese
+    // (contamination happens when slicing/grating, whatever the cheese).
+    // Matched on product name + category tags only, never on ingredients, so
+    // pizzas or lasagne with grated cheese inside do not warn. Skipped when
+    // `soft-cheese` or `raw-milk` already warned: same risk, one warning.
+    // Must stay after `soft-cheese` in this list for that to work.
+    id: 'sliced-grated-cheese',
+    level: 'B',
+    keywords: [
+      'queso rallado', 'queso en lonchas', 'queso loncheado', 'queso lonchas', 'lonchas de queso',
+      'grated cheese', 'sliced cheese', 'cheese slices', 'fromage râpé', 'fromage rape',
+      'fromage en tranches', 'queijo ralado', 'queijo fatiado',
+    ],
+    tags: ['en:grated-cheese', 'en:grated-cheeses', 'en:sliced-cheeses'],
+    // "lonchas" or "rallado" alone also name ham, bread or coconut: they only
+    // count when the name or category says the product is a cheese.
+    weakKeywords: [
+      'loncha', 'loncheado', 'rallado', 'rallada', 'fatias', 'grated', 'shredded',
+      'sliced', 'slices', 'tranches', 'râpé',
+    ],
+    context: [
+      'queso', 'cheese', 'fromage', 'formatge', 'queijo', 'emmental', 'gouda', 'edam',
+      'cheddar', 'mozzarella', 'mozarella', 'parmesano', 'parmigiano', 'grana padano',
+      'havarti', 'maasdam', 'gruyère', 'gruyere', 'manchego', 'provolone',
+    ],
+    excludes: [
+      'vegano', 'vegana', 'vegan', 'sándwich', 'sandwich', 'bocadillo', 'pan de molde', 'pan rallado',
+    ],
+    excludeTags: ['en:vegan-cheese-substitutes', 'en:sandwiches'],
+    text: {
+      es: 'Queso loncheado o rallado industrial: la Listeria puede llegar al lonchearlo o rallarlo y crece en la nevera; elige queso entero y córtalo o rállalo en el momento, o tómalo cocinado a más de 70 °C durante al menos 2 minutos',
+      en: 'Industrially sliced or grated cheese: Listeria can be introduced during slicing or grating and grows in the fridge; choose a whole cheese and slice or grate it just before eating, or eat it cooked above 70 °C for at least 2 minutes',
+      fr: 'Fromage tranché ou râpé industriel : la Listeria peut être introduite lors du tranchage ou du râpage et se développe au réfrigérateur ; choisis un fromage entier et coupe-le ou râpe-le au moment de le consommer, ou consomme-le cuit à plus de 70 °C pendant au moins 2 minutes',
+    },
+  },
+  {
     id: 'cured-meat',
     level: 'B',
     keywords: [
@@ -1837,7 +1873,8 @@ export interface PregnancyFinding {
  * Matching runs on product name + brand + ingredients + tags, word-complete.
  * Exceptions: `cooked-deli-meat` matches on name + tags; `cured-meat` and
  * `soft-cheese` match on name + category tags, with ingredients only as a
- * second signal when the name says the product itself is that kind of food.
+ * second signal when the name says the product itself is that kind of food;
+ * `sliced-grated-cheese` matches on name + category tags only.
  */
 export function pregnancyFoodFindings(p: ProductData, language?: string): PregnancyFinding[] {
   if (p.category !== 'food') return [];
@@ -1866,9 +1903,12 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
 
     const nameScoped = rule.id === 'cured-meat' || rule.id === 'soft-cheese';
     if (nameScoped && firstTerm(p.name || '', COOKED_DISH_NAMES)) continue;
+    const nameOnly = rule.id === 'sliced-grated-cheese';
+    // Same listeriosis risk already warned by another cheese rule: one warning.
+    if (nameOnly && out.some(f => f.id === 'soft-cheese' || f.id === 'raw-milk')) continue;
     const ruleHaystack = rule.id === 'cooked-deli-meat'
       ? `${p.name || ''} ${tagsAsText(p)} ${catsText}`
-      : nameScoped ? nameAndCats : haystack;
+      : (nameScoped || nameOnly) ? nameAndCats : haystack;
     let term = firstTerm(ruleHaystack, rule.keywords);
     if (!term && nameScoped && firstTerm(nameAndCats, OWN_PRODUCT_WORDS[rule.id])) {
       term = firstTerm(haystack, rule.keywords);
@@ -1876,7 +1916,7 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
     // Ambiguous words need a second signal before they can warn.
     if (!term && !tagHit && rule.weakKeywords) {
       const weak = firstTerm(ruleHaystack, rule.weakKeywords);
-      if (weak && rule.context && firstTerm(haystack, rule.context)) term = weak;
+      if (weak && rule.context && firstTerm(nameOnly ? nameAndCats : haystack, rule.context)) term = weak;
     }
 
     if (!term && !tagHit) continue;

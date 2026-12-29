@@ -56,7 +56,6 @@ const cookedDeliCases: Fixture[] = [
 
 const unchangedCases: Array<Fixture & { expected: ExpectedFinding[] }> = [
   { ...{ barcode: "8710411045058", name: "Pate d'arachide", ingredients: "Arachides grillées 90%, huile de tournesol, matière grasse végétale de palme totalement hydrogénée, sucre, sel", categoryTag: null }, expected: [] },
-  { ...{ barcode: "3560070179886", name: "Emmental Lonchas", ingredients: "_Leche_ pasteurizada de vaca, sal, fermentos _lácticos_, coagulante microbiano. Origen de la leche: la UE.", categoryTag: null }, expected: [] },
   { ...{ barcode: "5202390020490", name: "SABOR SEMICURADO lonchas / fatias", ingredients: "Agua, Aceite de coco (26%), Almidón modificado, Almidón, Sal marina, Fosfato de calcio, Aroma, Extracto de serbal, Proteína de lentejas, Correctores de acidez (Glucono-delta-lactona, Ácido cítrico), Colorante (Beta-caroteno), Vitamina B12", categoryTag: "en:vegan-cheese-substitutes" }, expected: [] },
   { ...{ barcode: "8435407822016", name: "Cordon bleu de pollo y pavo", ingredients: "Producto cárnico. Ingredientes: Carne de Pechuga de Pollo (55%), agua, fibras vegetales, sal, antioxidantes (citratos de sodio y ascorbato sódico), correctores de acidez (acetato de potasio y diacetato de potasio) y aroma. Cobertura (13%): Harina de maíz, harina de arroz, agua, aceite refinado de girasol, sal, espesante (goma xantana) y colorantes (caramelo natural y extracto de pimentón). FARCITURA DE PAVO (12%): Pechuga de pavo 60%, agua, almidón, dextrosa, sal, vinagre, extractos vegetales y aromas. QUESO FUNDIDO (8%): queso, agua, mantequilla, sólidos lácteos, lactosa, LECHE en polvo, dextrosa, proteínas de LECHE, sal, almidón modificado (patata y tapioca) y sales fundido (polifosfatos, citratos de sodio, ácido cítrico y sal). ALÉRGENOS: contiene LECHE y sus derivados (incluida LACTOSA). Puede contener SOJA.", categoryTag: "en:breaded-preparations" }, expected: [] },
   { ...{ barcode: "8402001036262", name: "Paté de hígado de cerdo Sabor Suave", ingredients: "INGREDIENTES: 1) PATÉ DE HÍGADO DE CERDO SIN GLUTAMATO MONOSÓDICO: Agua, hígado de cerdo (23%), carne de cerdo (16%), almendra (2%), proteínas de leche, almidón, sal, fibra vegetal, aromas, especias y conservador (nitrito sódico). 2) CUERPO: Cuenco comestible de paté con almendras: harina de trigo, margarina vegetal (grasas y aceites vegetales (palma, girasol, karité), agua, sal, emulgente (monoglicéridos y diglicéridos de ácidos grasos), corrector de acidez (ácido cítrico)), azúcar, agua, almendras (3,7%) y sal. PUEDE CONTENER TRAZAS DE FRUTOS DE CÁSCARA Y CACAHUETE.", categoryTag: "en:pates" }, expected: [{"id": "pate", "level": "B"}] },
@@ -177,4 +176,51 @@ test('los ingredientes solo cuentan si el nombre dice que el producto es de esa 
   const board = food({ barcode: 'test-board', name: 'Surtido ibérico', ingredients: 'Chorizo ibérico, salchichón ibérico', categoryTag: null });
   assert.deepEqual(findingShape(pregnancyFoodFindings(stew, 'es')), []);
   assert.deepEqual(findingShape(pregnancyFoodFindings(board, 'es')), [{ id: 'cured-meat', level: 'B' }]);
+});
+
+// --- Queso loncheado o rallado industrial (AESAN, folleto de listeriosis) ---
+// El parmesano rallado conserva además su nota informativa de leche cruda (nivel C, sin penalización).
+const slicedGratedCheeseCases: Array<Fixture & { expected: ExpectedFinding[] }> = [
+  { barcode: "3560070179886", name: "Emmental Lonchas", ingredients: "_Leche_ pasteurizada de vaca, sal, fermentos _lácticos_, coagulante microbiano. Origen de la leche: la UE.", categoryTag: null, expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
+  { barcode: "3270190207696", name: "Emmental rallado", ingredients: "_Leche_ pasteurizada de vaca, sal, fermentos lácticos (contiene l_eche_), enzima coagulante. Leche origen Francia.", categoryTag: null, expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
+  { barcode: "8480010205404", name: "Queso rallado mozarella", ingredients: null, categoryTag: "en:grated-cheese", expected: [{ id: 'sliced-grated-cheese', level: 'B' }] },
+  { barcode: "3560070157198", name: "Queso rallado parmesano", ingredients: "Leche cruda de vaca, sal, cuajo de ternera.", categoryTag: "en:parmigiano-reggiano", expected: [{ id: 'raw-milk-hard-cheese', level: 'C' }, { id: 'sliced-grated-cheese', level: 'B' }] },
+];
+
+test('los quesos loncheados o rallados industriales avisan con nivel B', () => {
+  for (const fixture of slicedGratedCheeseCases) {
+    const findings = pregnancyFoodFindings(food(fixture), 'es');
+    assert.deepEqual(findingShape(findings), fixture.expected, fixture.barcode);
+  }
+});
+
+test('el aviso de queso loncheado o rallado no salta donde no toca', () => {
+  const vegan = food({ barcode: "5202390020490", name: "SABOR SEMICURADO lonchas / fatias", ingredients: "Agua, Aceite de coco (26%), Almidón modificado, Almidón, Sal marina", categoryTag: "en:vegan-cheese-substitutes" });
+  const pizza = food({ barcode: 'test-pizza', name: 'Pizza margarita', ingredients: 'Harina de trigo, tomate, queso rallado (mozzarella, emmental), aceite de oliva', categoryTag: 'en:pizzas' });
+  const whole = food({ barcode: 'test-whole', name: 'Queso emmental cuña', ingredients: 'Leche pasteurizada de vaca, sal, fermentos lácticos', categoryTag: 'en:emmentaler' });
+  const ham = food({ barcode: 'test-ham-cheese-ingredient', name: 'Paleta curada lonchas', ingredients: 'Paleta de cerdo, sal, proteína de leche, queso en polvo', categoryTag: null });
+  for (const product of [vegan, pizza, whole, ham]) {
+    const ids = pregnancyFoodFindings(product, 'es').map(f => f.id);
+    assert.ok(!ids.includes('sliced-grated-cheese'), product.barcode);
+  }
+});
+
+test('un queso blando loncheado o rallado recibe un solo aviso, no dos', () => {
+  const sliced = food({ barcode: 'test-fresh-sliced', name: 'Queso fresco en lonchas', ingredients: 'Leche pasteurizada de vaca, sal, cuajo', categoryTag: null });
+  const rawGrated = food({ barcode: 'test-raw-grated', name: 'Queso rallado de leche cruda', ingredients: null, categoryTag: null });
+  assert.deepEqual(findingShape(pregnancyFoodFindings(sliced, 'es')), [{ id: 'soft-cheese', level: 'B' }]);
+  assert.deepEqual(findingShape(pregnancyFoodFindings(rawGrated, 'es')), [{ id: 'raw-milk', level: 'A' }]);
+});
+
+test('el texto del queso loncheado o rallado propone queso entero y cita a AESAN en los tres idiomas', () => {
+  const grated = food({ barcode: 'test-grated', name: 'Emmental rallado', ingredients: null, categoryTag: null });
+  const fragments = [
+    ['es', 'elige queso entero y córtalo o rállalo en el momento', 'más de 70 °C durante al menos 2 minutos', 'Recomendación de AESAN'],
+    ['en', 'choose a whole cheese and slice or grate it just before eating', 'above 70 °C for at least 2 minutes', 'AESAN recommendation'],
+    ['fr', 'choisis un fromage entier', 'plus de 70 °C pendant au moins 2 minutes', 'Recommandation de l’AESAN'],
+  ] as const;
+  for (const [language, ...parts] of fragments) {
+    const text = pregnancyFoodFindings(grated, language).find(f => f.id === 'sliced-grated-cheese')?.text || '';
+    for (const part of parts) assert.ok(text.includes(part), `${language}: ${part}`);
+  }
 });
