@@ -79,3 +79,47 @@ test('el buscador general no cambia los avisos de embarazo', () => {
   // Los sulfitos de B1 no son un aviso de embarazo.
   for (const fixture of sulphiteCases) assert.deepEqual(shape(product(fixture)), [], fixture.barcode);
 });
+
+// --- B2: un salto de línea en mitad de un nombre no lo esconde ---
+// Las líneas se unen siempre. Los 8 productos tenían el nombre partido por la mitad.
+
+const splitAllergenCases: Array<Fixture & { detected: string }> = [
+  { barcode: "3600542024242", name: "Fructis Fuerza y Brillo", category: "cosmetic", ingredients: "agua.\r\n1165895 B - INGREDIENTS: AQUA/WATER, SODIUM LAURETH SULFATE,\r\nCOCO-BETAINE, GLYCOL DISTEARATE, SODIUM CHLORIDE, GUAR HYDROXY\r\nPROPYLTRIMONIUM CHLORIDE, NIACINAMIDE, SACCHARUM OFFICINARUM EXTRACT\r\n/SUGAR CANE EXTRACT, SODIUM BENZOATE, HYDROXYPROPYL-TRIMONIUM LEMON\r\nPROTEIN, SODIUM HYDROXIDE, PHENOXYETHANOL, PPG-5-CETETH-20, SALICYLIC\r\nACID, LIMONENE, FUMARIC ACID, CAMELLIA SINENSIS LEAF EXTRACT, LINALOOL,\r\nBENZYL ALCOHOL, BENZYL SALICYLATE, PYRUS MALUS FRUIT EXTRACT/APPLE\r\nFRUIT EXTRACT, CARBOMER, PYRIDOXINE HCI, GERANIOL, OCTYLDODECANOL,\r\nCITRIC ACID, CITRONELLOL, CITRUS LIMON FRUIT EXTRACT/LEMON FRUIT EXTRACT,\r\nCITRUS GRANDIS PEEL OIL/GRAPEFRUIT PEEL OIL, CITRUS LIMON PEEL EXTRACT\r\n/LEMON PEEL EXTRACT, LEUCONOSTOC/RADISH ROOT FERMENT FILTRATE, HEXYL\r\nCINNAMAL, PARFUM/FRAGRANCE (F.I.L C191360/1).\r\nServicio Atencion Consumidores", detected: "hexyl cinnamal" },
+  { barcode: "4056489152750", name: "Champú reparación intensa", category: "cosmetic", ingredients: "Aqua, Sodium Laureth Sulfate, Cocamidopropyl\r\nBetaine, Sodium Chloride, Dimethiconol, Glycol Distearate,\r\nParfum, Sodium Benzoate, PEG-3 Distearate, Polyquaternium-10, L DL\r\nCitric Acid, Cetearyl Alcohol, Panthenol, \focamide MEA,\r\nLaureth-4, Potassium Sorbate, Ceteareth-18, Sodium C10-13 Alkyl\r\nBenzenesulfonate, Trideceth-10, Benzoic Acid, Phenoxyethanol, Linalool,\r\nHydrolyzed Keratin, Benzyl Alcohol, Hexyl Cinnamal, Formic Acid, Sodium\r\nHydroxide, Sorbic Acid\r\nR)\r\nWIN COSMETIC GmbH", detected: "cocamidopropyl betaine" },
+  { barcode: "8001090223623", name: "Leche de coco champú", category: "cosmetic", ingredients: "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine\r\ndium Lauryl Sulfate, Sodium Citrate, Sodium Xylenesultonate,\r\nSodium Chloride, Stearyl Alcohol, Parfum, Cetyl Alcohol, Glycol\r\nDistearate, Glycerin, Dimethiconol, Citric Acid, Sodium Benzoate,\r\nDimethicone, Hexyl Cinnamal, Guar Hydroxypropytrimonium Chloride,\r\nTetrasodium EDTA Sodium Hydroxide, TEA-Dodecylbenzenesulfonate,\r\nPolyquaternium-6, Trihydroxystearin, Trideceth-10, Histidine, Benzyl\r\nSalicylate, Limonene, Linalool, Propylene Glycol, Butylene Glycol,\r\nMagnesium Nitrate, Ecklonia Radiata Extract, Aloe Barbadensis Leaf\r\nJuice, Zea Mays Silk Extract, Orchis Mascula Flower Extract, Cocos\r\nNucifera Fruit Extract, Alcohol Denat, Methylchloroisothiazolinone,\r\nMagnesium Chloride, Methylisothiazolinone\r\nmateriales con ingredientes de", detected: "benzyl salicylate" },
+  { barcode: "8001090223746", name: "Champú purificante fresa blanca y menta dulce", category: "cosmetic", ingredients: "Aqua, Sodium Laureth Sulfate, Sodium Lauryl Sulfate, Sodium Chloride,\r\nSodium Citrate, Sodium Xylenesulfonate, Cocamidopropyl Betaine, Parfum, Sodium\r\nBenzoate, Hydroxypropyl Methylcellulose, Citric Acid, Benzyl Benzoate, Hexyl\r\nCinnamal, Tetrasodium EDTA, Sodium Hydroxide, Linalool, Butylene Glycol, Limonene,\r\nHistidine, Mentha Piperita Oil, Menthol, Mentha Arvensis Leaf Oil, Magnesium Nitrate,\r\nFragaria Chiloensis Fruit Extract, Ecklonia Radiata Extract, Aloe Barbadensis Leaf Juice,\r\nAlcohol Denat., Methylchloroisothiazolinone,\r\nMagnesium Chloride, Methylisothiazolinone\r\ningredientes\r\ntorialo S con", detected: "hexyl cinnamal" },
+  { barcode: "8410213327405", name: "Huevo", category: "cosmetic", ingredients: "Aqua (Water (Eau)), Sodium Laureth Sulfate, Sodium Chloride, Cocamidopropyl\r\nBetaine, Glycol Distearate, Laureth-7, Lauramine Oxide, Sodium Cocoamphoacetate, Hydrolyzed\r\nAlbumen, Cocamide MEA, Parfum (Fragrance), Citric Acid, Methylchloroisothiazolinone,\r\nMethylisothiazolinone, Yellow 5 (CI 19140), Yellow 6 (CI 15985).", detected: "cocamidopropyl betaine" },
+  { barcode: "8710908043383", name: "Champu reflejos dorados Timotei", category: "cosmetic", ingredients: "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Sodium\nChloride, Chamomilla Recutita Flower Extract, Parfum, Sodium Benzoate, Citric Acid,\nGuar Hydroxypropyltrimonium Chloride, Disodium EDTA, Maltodextrin, PPG-6,\nS0dium Hydroxide, Alpha-Isomethyl lonone, Amyl Cinnamal, Benzyl Alcohol, Benzyl\nSalicylate, Citronellol, Hexyl Cinnamal, Limonene, Linalool, CI 15985, CI 19140.", detected: "benzyl salicylate" },
+];
+
+const splitPreservativeCase: Fixture =
+  { barcode: "8480000440389", name: "Hidrocrema alosadora", category: "cosmetic", ingredients: "AQUA, CYCLOPENTASILOXANE, DIMETHICONE, POLYACRYLAMIDE, BAMBUSA\r\nVULGARIS LEAF EXTRACT, HYDROLYZED PEARL C13-14 ISOPARAFFIN,\r\nGLYCERIN,GUAR HYDROXYPROPYLTRIMONIUM CHLORIDE, POLYSORBATE\r\n20, PROPYLENE GLYCOL, PARFUM, LAURETH-7, PEG-33, DIAZOLIDINYL\r\nUREA, PEG-8 DIMETHICONE, PEG-14, BHT, CITRIC ACID, TETRASODIUM\r\nEDTA, LINALOOL, ALPHA-ISOMETHYL IONONE, CITRONELLOL, SODIUM\r\nHYDROXIDE, BUTYLPHENYL METHYLPRO PIONAL, IODOPROPYNYL\r\nBUTYLCARBAMATE, XANTHAN GUM, SODIUM BENZOATE, LACTIC\r\nACID, POTASSIUM SORBATE.\r\nDermatologicamente testado. No utilizar para ninos\r\nmenores de 3 anos. Utilicese preferentemente antes\r\ndel final de: (mes/ano).",  }
+
+// DATO SOSPECHOSO: el texto guardado empieza por «Paraffinum Liquidum» y acaba en «FABRICANTT»;
+// parece una lectura defectuosa, quizá de otro producto. La prueba fija que el motor lee lo que hay.
+const splitBannedCase: Fixture =
+  { barcode: "8480000745385", name: "Eau de toilette mujer 9.60 Sport water", category: "cosmetic", ingredients: "Paraffinum Liquidum, Triiso onanon\r\nCetearyl Ethylhexanoate,Ispre\r\nMyristate, Retinyl Palmitate\r\nHelianthus Annuus Seed\r\nTocopheryl Acetate, Antheris Nobils\r\nFlower Oil, Lavandula Angustiolia\r\n01, Rosmarinus Officinalis\r\no1, Calendula Officinalis Extract\r\nGlycine Soja Oil, BHT, Bisabolol\r\nParfum, Alpha-Isomethyl lonone,\r\nAmyl Cinnamal, Benzyl Salicylate\r\nCitronellol, Coumarin, Eugenol,\r\nFarnesol, Geraniol, Hydroxycitronl\r\nHydroxyisohexyl 3-Cyclohexene\r\nCarboxaldehyde, Limonene Lina\r\nCI 26100.\r\nFABRICANTT",  }
+
+test('B2: un alérgeno de contacto partido por un salto de línea genera la alerta de piel atópica', () => {
+  for (const fixture of splitAllergenCases) {
+    const alerts = personalAlerts(product(fixture), { skin: ['atopic'], allergies: [], language: 'es' });
+    assert.ok(
+      alerts.some(a => a.level === 'warn' && a.text.includes(`detectado: "${fixture.detected}"`)),
+      `${fixture.barcode}: falta ${fixture.detected}`,
+    );
+  }
+});
+
+test('B2: «diazolidinyl⏎urea» aparece como liberador de formaldehído sin mover la nota', () => {
+  const p = product(splitPreservativeCase);
+  const breakdown = calculateScoreBreakdown(p, flagIngredients(p), 'es');
+  assert.equal(breakdown.score, 43);
+  assert.ok(breakdown.factors.some(f => f.label.startsWith('diazolidinyl urea')));
+});
+
+test('B2: un ingrediente prohibido partido por un salto de línea limita la nota a 20', () => {
+  const p = product(splitBannedCase);
+  const breakdown = calculateScoreBreakdown(p, flagIngredients(p), 'es');
+  assert.equal(breakdown.score, 20);
+  assert.ok(breakdown.factors.some(f => f.label.includes('hydroxyisohexyl 3-cyclohexene carboxaldehyde')));
+});

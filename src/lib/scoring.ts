@@ -225,7 +225,15 @@ function stripDiacritics(s: string): string {
 // (7 foods gain a sulphite additive, 1 cosmetic stops counting "Aqua***" as
 // an ingredient); no score number moves today because those 7 are capped at
 // 60 for incomplete nutrition data — the hidden -25 will show once complete.
-const norm = (s: string) => stripDiacritics(String(s || '').toLowerCase()).replace(/[_*]/g, '');
+// B2 (29/12/2026): runs of spaces, tabs and line breaks become one space, so
+// a name split by a line break ("hexyl\r\ncinnamal") is found. Lines are
+// ALWAYS joined, also across what may be two different ingredients (some
+// lists have no commas at line ends). Accepted open risk: a phrase could be
+// formed that is not on the label. Measured: 0 such cases in 2,293 catalogue
+// products and 399 live Open Food Facts / Open Beauty Facts products; the 8
+// catalogue products that change all had a name split mid-ingredient. If it
+// ever happens, the error is towards detecting more.
+const norm = (s: string) => stripDiacritics(String(s || '').toLowerCase()).replace(/[_*]/g, '').replace(/\s+/g, ' ');
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Non-nutritive (intense) sweeteners — Nutri-Score 2023 beverage penalty.
