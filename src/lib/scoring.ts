@@ -3343,6 +3343,7 @@ export function personalAlerts(
       const addedAnywhere = firstTerm(combined, ADDED_SUGAR_KEYWORDS);
       const highSugars = sugars != null && sugars > 22.5;
       const midSugars = sugars != null && sugars >= 5 && sugars <= 22.5;
+      // No sugars_100g means "not checked", never "compatible".
       if (highSugars || addedInTop3) {
         const reason = addedInTop3
           ? `«${addedInTop3}» entre los 3 primeros ingredientes`
@@ -3361,10 +3362,49 @@ export function personalAlerts(
           level: 'warn',
           text: `Azúcares naturales presentes (${sugars.toFixed(1)}g/100g) — sin azúcar añadido detectado.`,
         });
+      } else if (sugars == null) {
+        alerts.push({
+          level: 'warn',
+          text: 'Falta la tabla nutricional: no podemos confirmar si es compatible con tu dieta sin azúcar.',
+        });
       } else {
         alerts.push({
           level: 'good',
           text: 'Sin azúcares añadidos detectados: compatible con tu dieta sin azúcar.',
+        });
+      }
+
+      // Sweeteners are information requested by this profile, not a danger
+      // signal and never a score change. Include OFF additive tags as well as
+      // the printed ingredients so E950/E951/E960c are not invisible.
+      const rawObj = (p.raw || {}) as Record<string, unknown>;
+      const additivesTags = Array.isArray(rawObj.additives_tags) ? rawObj.additives_tags as string[] : [];
+      const sweetenerHay = norm(`${combined} ${additivesTags.join(' ')}`);
+      const sweetenerPatterns: Array<[string, RegExp]> = [
+        ['aspartamo', /\be-?951\b|\baspartam\w*\b/],
+        ['acesulfamo K', /\be-?950\b|acesulfam\w*/],
+        ['ciclamato', /\be-?952\b|ciclamat\w*|cyclamat\w*|acido ciclamico|cyclamic acid/],
+        ['sacarina', /\be-?954\b|\bsacarina\b|saccharin\w*|sacarinato|saccharine/],
+        ['sucralosa', /\be-?955\b|\bsucralosa\b|\bsucralose\b/],
+        ['glicósidos de esteviol', /\be-?960[a-d]?\b|glucosidos? de esteviol|glycosides? de steviol|steviol glycosides?|\bstevia\b|\besteviol\b/],
+        ['neotamo', /\be-?961\b|\bneotam\w*\b/],
+        ['sal de aspartamo-acesulfamo', /\be-?962\b|sal de aspartamo[- ]acesulfamo|aspartame[- ]acesulfame salt/],
+        ['advantamo', /\be-?969\b|\badvantam\w*\b/],
+        ['sorbitol', /\be-?420(?:i{1,2})?\b|\bsorbitol\b/],
+        ['manitol', /\be-?421(?:i{1,2})?\b|\bmanitol\b|\bmannitol\b/],
+        ['isomalt', /\be-?953\b|\bisomalt\b/],
+        ['maltitol', /\be-?965(?:i{1,3})?\b|\bmaltitol\b/],
+        ['lactitol', /\be-?966\b|\blactitol\b/],
+        ['xilitol', /\be-?967\b|\bxilitol\b|\bxylitol\b/],
+        ['eritritol', /\be-?968\b|\beritritol\b|\berythritol\b/],
+      ];
+      const sweeteners = sweetenerPatterns
+        .filter(([, re]) => re.test(sweetenerHay))
+        .map(([label]) => label);
+      if (sweeteners.length > 0) {
+        alerts.push({
+          level: 'warn',
+          text: `Dato para tu dieta sin azúcar: contiene edulcorantes (${sweeteners.join(', ')}).`,
         });
       }
     }
