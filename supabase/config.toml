@@ -3,8 +3,6 @@ project_id = "tjimqvdnzjivpgkkyylo"
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false
-  [functions.chat]
-    verify_jwt = false
   [functions.enrich-products]
     verify_jwt = false
   [functions.extract-ingredients]
