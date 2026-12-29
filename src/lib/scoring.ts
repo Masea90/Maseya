@@ -3014,7 +3014,7 @@ export function calculatePersonalScore(
 export function scoreLabel(score: number): { label: string; color: string; bg: string } {
   if (score <= 10) return { label: 'No apto', color: '#FFFFFF', bg: '#E63946' };
   if (score >= 75) return { label: 'Excelente', color: '#FFFFFF', bg: '#2D6A4F' };
-  if (score >= 50) return { label: 'Bueno', color: '#1B1B1B', bg: '#95D5B2' };
+  if (score >= 50) return { label: 'Aceptable', color: '#1B1B1B', bg: '#95D5B2' };
   if (score >= 25) return { label: 'Regular', color: '#FFFFFF', bg: '#F4A261' };
   return { label: 'Malo', color: '#FFFFFF', bg: '#E63946' };
 }
