@@ -1621,9 +1621,9 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
     excludeTags: ['en:processed-cheeses'],
 
     text: {
-      es: 'Queso blando o de corteza enmohecida: aunque esté pasteurizado, la Listeria puede crecer durante la maduración; se recomienda tomarlo solo cocinado a más de 70 °C',
-      en: 'Soft or mould-ripened cheese: even when pasteurized, Listeria can grow during ripening; it is advised to eat it only cooked above 70 °C',
-      fr: 'Fromage à pâte molle ou à croûte fleurie : même pasteurisé, la Listeria peut se développer à l’affinage ; à consommer uniquement bien cuit (plus de 70 °C)',
+      es: 'Queso blando o de corteza enmohecida: aunque esté pasteurizado, la Listeria puede crecer durante la maduración; se recomienda tomarlo solo cocinado a más de 70 °C durante al menos 2 minutos',
+      en: 'Soft or mould-ripened cheese: even when pasteurized, Listeria can grow during ripening; it is advised to eat it only cooked above 70 °C for at least 2 minutes',
+      fr: 'Fromage à pâte molle ou à croûte fleurie : même pasteurisé, la Listeria peut se développer à l’affinage ; à consommer uniquement bien cuit (plus de 70 °C pendant au moins 2 minutes)',
     },
   },
   {
@@ -1645,9 +1645,9 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
     ],
     excludeTags: ['en:cooked-hams', 'en:mortadella', 'en:hot-dogs', 'en:cooked-poultry'],
     text: {
-      es: 'Embutido curado crudo: riesgo de toxoplasmosis; es seguro si se cocina a más de 70 °C',
-      en: 'Raw cured meat: toxoplasmosis risk; it is safe if cooked above 70 °C',
-      fr: 'Charcuterie crue : risque de toxoplasmose ; sans danger si elle est cuite à plus de 70 °C',
+      es: 'Embutido curado crudo: riesgo de toxoplasmosis; es seguro si se cocina a más de 70 °C durante 2 minutos en el centro del producto',
+      en: 'Raw cured meat: toxoplasmosis risk; it is safe if cooked above 70 °C for 2 minutes in the centre of the product',
+      fr: 'Charcuterie crue : risque de toxoplasmose ; sans danger si elle est cuite à plus de 70 °C pendant 2 minutes au centre du produit',
     },
   },
   {
@@ -1678,6 +1678,37 @@ const PREGNANCY_FOOD_RULES: PregRule[] = [
       es: 'Patés y foie refrigerados: se desaconsejan en el embarazo por el riesgo de listeriosis',
       en: 'Chilled pâté and foie gras: not advised during pregnancy due to listeriosis risk',
       fr: 'Pâtés et foie gras réfrigérés : déconseillés pendant la grossesse (risque de listériose)',
+    },
+  },
+  {
+    id: 'cooked-deli-meat',
+    level: 'B',
+    keywords: [
+      'jamón cocido', 'jamon cocido', 'jamón york', 'jamon york', 'jamón de york', 'jamon de york',
+      'jamón dulce', 'jamon dulce', 'paleta cocida', 'fiambre', 'mortadela', 'mortadella',
+      'chopped de cerdo', 'chopped de pavo', 'chopped pork', 'pavo cocido', 'pollo cocido',
+      'lomo cocido', 'cooked ham', 'jambon cuit', 'jambon blanc',
+    ],
+    tags: [
+      'en:white-hams', 'en:cooked-hams', 'en:mortadelas', 'en:mortadellas', 'en:mortadella',
+      'en:cooked-turkey-breast', 'en:cooked-turkey-breast-slices', 'en:cooked-chicken-breast',
+      'en:cooked-chicken-breast-slices', 'en:cooked-pork-loin',
+    ],
+    weakKeywords: ['pechuga de pavo', 'pechuga de pollo', 'lomo de pavo', 'lombo de pavo'],
+    context: [
+      'loncha', 'loncheado', 'loncheada', 'fatias', 'cocido', 'cocida', 'fiambre',
+      'nitrito sódico', 'nitrito sodico', 'nitrito de sodio', 'e 250', 'e250',
+    ],
+    excludes: [
+      'sándwich', 'sandwich', 'pan de molde', 'bocadillo', 'cordon bleu', 'san jacobo',
+      'empanado', 'empanada', 'rebozado', 'en lata', 'en conserva',
+      'vegano', 'vegana', 'vegetariano', 'vegetariana', 'vegan', 'fiambre vegetal',
+    ],
+    excludeTags: ['en:sandwiches', 'en:breaded-preparations', 'en:canned-meats', 'en:meat-analogues'],
+    text: {
+      es: 'Jamón cocido y fiambres refrigerados: ya están cocinados, pero la Listeria puede llegar al lonchearlos o envasarlos y crece en la nevera; son seguros si los recalientas a más de 70 °C durante al menos 2 minutos',
+      en: 'Cooked ham and chilled deli meats: they are already cooked, but Listeria can be introduced during slicing or packaging and grows in the fridge; they are safe if reheated above 70 °C for at least 2 minutes',
+      fr: 'Jambon cuit et charcuterie réfrigérée : ils sont déjà cuits, mais la Listeria peut être introduite lors de la découpe ou de l’emballage et se développe au réfrigérateur ; ils sont sûrs si tu les réchauffes à plus de 70 °C pendant au moins 2 minutes',
     },
   },
   {
@@ -1806,10 +1837,13 @@ export function pregnancyFoodFindings(p: ProductData, language?: string): Pregna
     if (rule.excludeTags && rule.excludeTags.some(t => catsTags.includes(t))) continue;
     const tagHit = rule.tags ? rule.tags.some(t => catsTags.includes(t)) : false;
 
-    let term = firstTerm(haystack, rule.keywords);
+    const ruleHaystack = rule.id === 'cooked-deli-meat'
+      ? `${p.name || ''} ${tagsAsText(p)} ${catsText}`
+      : haystack;
+    let term = firstTerm(ruleHaystack, rule.keywords);
     // Ambiguous words need a second signal before they can warn.
     if (!term && !tagHit && rule.weakKeywords) {
-      const weak = firstTerm(haystack, rule.weakKeywords);
+      const weak = firstTerm(ruleHaystack, rule.weakKeywords);
       if (weak && rule.context && firstTerm(haystack, rule.context)) term = weak;
     }
 
