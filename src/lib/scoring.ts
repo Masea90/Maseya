@@ -31,10 +31,7 @@ export interface OnboardingProfile {
 // harmless; the problematic "sulfate" is the cosmetic detergent (SLS/SLES).
 // Split the lists so food products don't get red-flagged for keywords that
 // only make sense in cosmetics, and vice versa.
-// 29/12/2026: 'bha' left this list (E320 is orange in food, same IARC 2B
-// criterion as aspartame). It stays red in cosmetics via RED_COSMETIC.
-// 'bht' is pending review and deliberately untouched.
-const RED_BOTH = ['paraben', 'bht'];
+const RED_BOTH = ['paraben', 'bha', 'bht'];
 
 /**
  * Strong contact sensitizers regulated in the EU, typical of HAIR DYES
@@ -55,8 +52,6 @@ const COSMETIC_SENSITIZERS_REGULATED = [
 const RED_COSMETIC = [
   'sulfate', 'sulphate', 'phthalate', 'formaldehyde', 'triclosan',
   'mineral oil', 'paraffinum liquidum',
-  // Moved from RED_BOTH on 29/12/2026 (cosmetics unchanged)
-  'bha',
   // Formaldehyde releasers
   'dmdm hydantoin', 'imidazolidinyl urea', 'diazolidinyl urea', 'quaternium-15',
   // Problematic UV filters
@@ -70,16 +65,12 @@ const RED_COSMETIC = [
 ];
 
 
-// Food lists mirror the Maseya classification in additivesRisk.ts (same
-// colour here and there). They do not add E-codes that were not listed.
 const RED_FOOD = [
-  'nitrite',
+  'nitrite', 'aspartame', 'tartrazine', 'e102',
   // Nitrites / nitrates (processed meats)
   'e249', 'e250', 'e251', 'e252',
-  // BHT E-code (pending review, untouched)
-  'e321',
-  // Glutamates
-  'monosodium glutamate', 'msg', 'e620', 'e621', 'e622', 'e623', 'e624', 'e625',
+  // BHA / BHT E-codes
+  'e320', 'e321',
 ];
 
 // Cosmetic ingredients BANNED in the EU. Criterion: Annex II of Regulation
@@ -166,17 +157,20 @@ const ORANGE_COSMETIC = [
   'homosalate', 'octocrylene',
 ];
 const ORANGE_FOOD = [
-  'carrageenan',
+  'carrageenan', 'monosodium glutamate', 'msg', 'e621',
   // Sulfites: real food additive concern (asthma/allergy trigger, wine, dried fruit).
   'sulfite', 'sulphite', 'sulfito', 'metabisulfite',
   'e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228',
-  // Colourants with the mandatory warning (all five at the same level)
-  'tartrazine', 'e102', 'e110', 'e122', 'e124', 'e129',
+  // Azo colourants
+  'e110', 'e122', 'e124', 'e129',
   // Sodium benzoate
   'e211',
-  // Aspartame and BHA (both IARC 2B)
-  'aspartame', 'e951',
-  'bha', 'e320',
+  // Glutamates
+  'e620', 'e622', 'e623', 'e624', 'e625',
+  // Caramel IV
+  'e150d',
+  // Aspartame E-code
+  'e951',
 ];
 
 
@@ -843,15 +837,6 @@ export function calculateScoreBreakdown(
 
   const applyEfsaAdditives = (score: number, nutriGrade?: string): number => {
     if (additiveRisks.length === 0) return score;
-    // Texts only (29/12/2026): the level is Maseya's own classification, not
-    // an EFSA label. Each line names the basis written in additivesRisk.ts.
-    const ATTRIBUTION = 'Clasificación de Maseya, a partir de los dictámenes de la EFSA, las monografías de la IARC y el Reglamento europeo';
-    const describe = (r: AdditiveRisk): string => {
-      const entry = ADDITIVES_RISK[r.tag];
-      if (entry?.tier === 1) return `${entry.basis}: ${r.name}`;
-      const level = r.risk === 'high' ? 'nivel alto' : 'nivel moderado';
-      return `Aditivo señalado, ${level}: ${r.name}${entry ? ` (${entry.basis})` : ''}`;
-    };
     // Attenuate EFSA penalty when the Nutri-Score already prices the product
     // as bad (D/E). Otherwise we double-count "this product is unhealthy"
     // (Nutri-Score already reflects sugars/salt/sat-fat exposure).
@@ -863,7 +848,9 @@ export function calculateScoreBreakdown(
       // the red/orange chips show. The numeric score does NOT change.
       for (const r of additiveRisks.slice(0, 4)) {
         factors.push({
-          label: `${describe(r)} (ya reflejado en la nota). ${ATTRIBUTION}`,
+          label: r.risk === 'high'
+            ? `Aditivo de riesgo alto según EFSA: ${r.name} (ya reflejado en la nota)`
+            : `Aditivo de riesgo moderado según EFSA: ${r.name} (ya reflejado en la nota)`,
           delta: null,
           tone: 'neutral',
         });
@@ -883,14 +870,16 @@ export function calculateScoreBreakdown(
     if (delta < -35) delta = -35;
     delta = Math.round(delta * attenuation);
     if (!worst) return score;
-    const label = `${describe(worst)}. ${ATTRIBUTION}`;
+    const label = worst.risk === 'high'
+      ? `Aditivo con riesgo alto de sobreexposición según EFSA: ${worst.name}`
+      : `Aditivo con riesgo moderado de sobreexposición según EFSA: ${worst.name}`;
     const worstDelta = Math.round(base * attenuation);
     factors.push({ label, delta: worstDelta, tone: 'negative' });
     if (extras > 0) {
       const remaining = delta - worstDelta;
       if (remaining < 0) {
         factors.push({
-          label: `${extras} aditivo${extras > 1 ? 's' : ''} adicional${extras > 1 ? 'es' : ''} señalado${extras > 1 ? 's' : ''} en la clasificación de Maseya`,
+          label: `${extras} aditivo${extras > 1 ? 's' : ''} adicional${extras > 1 ? 'es' : ''} con riesgo EFSA`,
           delta: remaining,
           tone: 'negative',
         });
@@ -898,7 +887,9 @@ export function calculateScoreBreakdown(
         // Penalty attenuated to 0 for the extras: keep them visible.
         for (const r of additiveRisks.filter(r => r !== worst).slice(0, 3)) {
           factors.push({
-            label: `${describe(r)} (ya reflejado en la nota). ${ATTRIBUTION}`,
+            label: r.risk === 'high'
+              ? `Aditivo de riesgo alto según EFSA: ${r.name} (ya reflejado en la nota)`
+              : `Aditivo de riesgo moderado según EFSA: ${r.name} (ya reflejado en la nota)`,
             delta: null,
             tone: 'neutral',
           });
@@ -919,7 +910,7 @@ export function calculateScoreBreakdown(
     const noRisk = tags.filter(t => !ADDITIVES_RISK[String(t).toLowerCase()]);
     if (noRisk.length >= 3) {
       factors.push({
-        label: `Contiene ${noRisk.length} aditivos no señalados en la clasificación de Maseya`,
+        label: `Contiene ${noRisk.length} aditivos sin riesgo señalado por la EFSA`,
         delta: null,
         tone: 'neutral',
       });

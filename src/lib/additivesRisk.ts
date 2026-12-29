@@ -1,154 +1,79 @@
-// CLASIFICACIÓN PROPIA DE MASEYA. Este fichero se mantiene A MANO.
-// NO regenerar desde la taxonomía de Open Food Facts: se perdería este trabajo.
-//
-// Hasta el 29/12/2026 esta tabla era una copia del campo
-// `efsa_evaluation_overexposure_risk` de Open Food Facts y la app lo mostraba
-// como «riesgo según EFSA». Esa etiqueta no la publica la EFSA: es una lectura
-// de los colaboradores de Open Food Facts (incidencias #4272, #4273 y #15326
-// de su repositorio; la última dice que sus datos son de 2019 aprox.).
-//
-// Desde el 29/12/2026 (decisión de Asmae) cada aditivo entra por uno de tres
-// niveles de justificación, y lleva escrita su base y su fuente:
-//   Nivel 1 — base legal (alérgeno de declaración obligatoria).
-//   Nivel 2 — advertencia obligatoria en la etiqueta, o clasificación IARC.
-//   Nivel 3 — superación de la IDA documentada por la EFSA.
-// `risk` decide el color y los puntos (high = rojo, moderate = naranja); el
-// nivel dice de dónde viene. Un aditivo que no está aquí no penaliza.
-//
-// Pendiente: E321 (BHT) no está en la tabla; sigue en las listas de
-// scoring.ts sin fuente verificada. E104 (amarillo de quinoleína) figura en el
-// mismo anexo V que los cinco colorantes y no está incluido.
+// AUTO-GENERATED from Open Food Facts additives taxonomy (ODbL).
+// Only includes additives with EFSA overexposure risk = high | moderate.
+// Regenerate by running the temporary build script; do not edit by hand.
 
 export type AdditiveRiskLevel = 'high' | 'moderate';
-export type AdditiveTier = 1 | 2 | 3;
 
 export interface AdditiveRiskEntry {
   risk: AdditiveRiskLevel;
   name?: string;
-  /** Nivel de justificación (ver cabecera). */
-  tier: AdditiveTier;
-  /** Base, en pocas palabras, tal como se muestra al usuario. */
-  basis: string;
-  /** Qué dice la fuente. No dice más que la fuente. */
-  source: string;
-  /** Enlace a la fuente. */
-  url: string;
-  /** Solo cuando la fuente es un dictamen de la EFSA (nivel 3). */
   efsa_url?: string;
 }
 
-type Basis = Omit<AdditiveRiskEntry, 'name'>;
-
-const IARC_NOTE =
-  'La IARC identifica peligros, no riesgos: dice si la literatura relaciona algo con el cáncer, no cuánta exposición hace falta. Estar en el mismo grupo no implica igual peligrosidad.';
-
-// --- Nivel 1 -----------------------------------------------------------------
-const SULPHITES: Basis = {
-  risk: 'moderate', tier: 1,
-  basis: 'Alérgeno de declaración obligatoria',
-  source: 'Reglamento (UE) n.º 1169/2011, anexo II: el dióxido de azufre y los sulfitos en concentraciones superiores a 10 mg/kg o 10 mg/litro, expresadas como SO₂ total, figuran entre las sustancias que causan alergias o intolerancias y deben destacarse en la lista de ingredientes. No es una clasificación de toxicidad para la población general.',
-  url: 'https://eur-lex.europa.eu/eli/reg/2011/1169/oj',
-};
-
-// --- Nivel 2 -----------------------------------------------------------------
-const WARNING_COLOURS: Basis = {
-  risk: 'moderate', tier: 2,
-  basis: 'Advertencia obligatoria en la etiqueta',
-  source: 'Reglamento (CE) n.º 1333/2008, anexo V: los alimentos que contienen este colorante deben llevar la mención «[nombre o número E del colorante]: puede tener efectos negativos sobre la actividad y la atención de los niños».',
-  url: 'https://eur-lex.europa.eu/eli/reg/2008/1333/oj',
-};
-const NITRITES: Basis = {
-  risk: 'high', tier: 2,
-  basis: 'IARC, Grupo 2A',
-  source: 'IARC, Monografías, volumen 94 (2010): «nitrato o nitrito ingeridos en condiciones que dan lugar a nitrosación endógena», Grupo 2A (probablemente carcinógeno para los humanos). ' + IARC_NOTE,
-  url: 'https://publications.iarc.who.int/112',
-};
-const BHA: Basis = {
-  risk: 'moderate', tier: 2,
-  basis: 'IARC, Grupo 2B',
-  source: 'IARC, Monografías, volumen 40 (1986): Grupo 2B (posiblemente carcinógeno para los humanos), por tumores del preestómago en roedores. Un grupo de trabajo posterior de la IARC (Publicación Técnica n.º 39, 2003) resumió que el BHA solo indujo tumores en el preestómago de tres especies de roedores y que no se vieron lesiones en una especie sin preestómago. La clasificación no se ha retirado. ' + IARC_NOTE,
-  url: 'https://publications.iarc.who.int/58',
-};
-const ASPARTAME: Basis = {
-  risk: 'moderate', tier: 2,
-  basis: 'IARC, Grupo 2B',
-  source: 'IARC, Monografías, volumen 134 (julio de 2023): Grupo 2B (posiblemente carcinógeno para los humanos), por evidencia limitada. El comité JECFA (OMS/FAO) revisó los mismos datos y mantuvo la ingesta diaria admisible en 40 mg por kg de peso. ' + IARC_NOTE,
-  url: 'https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released',
-};
-
-// --- Nivel 3 -----------------------------------------------------------------
-const efsa = (risk: AdditiveRiskLevel, source: string, url: string): Basis => ({
-  risk, tier: 3, basis: 'Superación de la IDA documentada por la EFSA', source, url, efsa_url: url,
-});
-const GLUTAMATES = efsa('high',
-  'EFSA (2017), reevaluación del ácido glutámico y los glutamatos (E 620–625): IDA de grupo de 30 mg por kg de peso al día. La exposición estimada puede superarla en quienes más consumen, a cualquier edad, y en niños pequeños y niños con consumo medio; en algunos grupos supera también dosis asociadas a efectos adversos en humanos.',
-  'https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4910');
-const PHOSPHATES = efsa('high',
-  'EFSA (2019), reevaluación de los fosfatos (E 338–341, E 343, E 450–452): IDA de grupo de 40 mg de fósforo por kg de peso al día, contando todas las fuentes de la dieta. La exposición estimada puede superarla en lactantes, niños pequeños y niños con consumo medio, y en adolescentes con consumo alto.',
-  'https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674');
-const BENZOATES = efsa('moderate',
-  'EFSA (2016), reevaluación del ácido benzoico y los benzoatos (E 210–213): IDA de grupo de 5 mg por kg de peso al día. La exposición estimada la supera sobre todo en niños pequeños y niños.',
-  'https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2016.4433');
-const CARRAGEENAN = efsa('moderate',
-  'EFSA (2018), reevaluación del carragenano (E 407) y del alga Eucheuma transformada (E 407a): IDA de 75 mg por kg de peso al día, mantenida solo de forma temporal a la espera de datos. La exposición estimada la supera en varios grupos de población.',
-  'https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238');
-
 export const ADDITIVES_RISK: Record<string, AdditiveRiskEntry> = {
-  // Nivel 1 — sulfitos
-  "en:e220": { ...SULPHITES, name: "E220 - Dióxido de azufre" },
-  "en:e221": { ...SULPHITES, name: "E221 - Sulfito sódico" },
-  "en:e222": { ...SULPHITES, name: "E222 - Sulfito ácido de sodio" },
-  "en:e223": { ...SULPHITES, name: "E223 - Metabisulfito sódico" },
-  "en:e224": { ...SULPHITES, name: "E224 - Metabisulfito potásico" },
-  "en:e226": { ...SULPHITES, name: "E226 - Sulfito cálcico" },
-  "en:e227": { ...SULPHITES, name: "E227 - Sulfito ácido de calcio" },
-  "en:e228": { ...SULPHITES, name: "E228 - Sulfito ácido de potasio" },
-  // Nivel 2 — colorantes con advertencia obligatoria (los cinco al mismo nivel)
-  "en:e102": { ...WARNING_COLOURS, name: "E102 - Tartrazina" },
-  "en:e110": { ...WARNING_COLOURS, name: "E110 - Amarillo anaranjado S" },
-  "en:e122": { ...WARNING_COLOURS, name: "E122 - Azorrubina" },
-  "en:e124": { ...WARNING_COLOURS, name: "E124 - Ponceau 4R" },
-  "en:e129": { ...WARNING_COLOURS, name: "E129 - Rojo allura AC" },
-  // Nivel 2 — nitritos y nitratos
-  "en:e249": { ...NITRITES, name: "E249 - Nitrito potásico" },
-  "en:e250": { ...NITRITES, name: "E250 - Nitrito sódico" },
-  "en:e251": { ...NITRITES, name: "E251 - Nitrato sódico" },
-  "en:e252": { ...NITRITES, name: "E252 - Nitrato potásico" },
-  // Nivel 2 — IARC 2B (mismo criterio para los dos)
-  "en:e320": { ...BHA, name: "E320 - Butilhidroxianisol (BHA)" },
-  "en:e951": { ...ASPARTAME, name: "E951 - Aspartamo" },
-  // Nivel 3 — glutamatos
-  "en:e620": { ...GLUTAMATES, name: "E620 - Ácido glutámico" },
-  "en:e621": { ...GLUTAMATES, name: "E621 - Glutamato monosódico" },
-  "en:e622": { ...GLUTAMATES, name: "E622 - Glutamato monopotásico" },
-  "en:e623": { ...GLUTAMATES, name: "E623 - Diglutamato cálcico" },
-  "en:e624": { ...GLUTAMATES, name: "E624 - Glutamato monoamónico" },
-  "en:e625": { ...GLUTAMATES, name: "E625 - Diglutamato magnésico" },
-  // Nivel 3 — fosfatos
-  "en:e338": { ...PHOSPHATES, name: "E338 - Ácido fosfórico" },
-  "en:e339": { ...PHOSPHATES, name: "E339 - Fosfatos de sodio" },
-  "en:e340": { ...PHOSPHATES, name: "E340 - Fosfatos de potasio" },
-  "en:e341": { ...PHOSPHATES, name: "E341 - Fosfatos de calcio" },
-  "en:e343": { ...PHOSPHATES, name: "E343 - Fosfatos de magnesio" },
-  "en:e450": { ...PHOSPHATES, name: "E450 - Difosfatos" },
-  "en:e451": { ...PHOSPHATES, name: "E451 - Tripolifosfatos" },
-  "en:e452": { ...PHOSPHATES, name: "E452 - Polifosfatos" },
-  // Nivel 3 — benzoatos
-  "en:e210": { ...BENZOATES, name: "E210 - Ácido benzoico" },
-  "en:e211": { ...BENZOATES, name: "E211 - Benzoato sódico" },
-  "en:e212": { ...BENZOATES, name: "E212 - Benzoato potásico" },
-  "en:e213": { ...BENZOATES, name: "E213 - Benzoato cálcico" },
-  // Nivel 3 — carragenano
-  "en:e407": { ...CARRAGEENAN, name: "E407 - Carragenatos" },
-  "en:e407a": { ...CARRAGEENAN, name: "E407a - Alga eucheuma transformada" },
+  "en:e131": { risk: 'moderate', name: "E131 - Azul patentado V", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2013.2818" },
+  "en:e133": { risk: 'moderate', name: "E133 - Azul brillante FCF", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1853" },
+  "en:e142": { risk: 'moderate', name: "E142 - Verde s", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2010.1851" },
+  "en:e150c": { risk: 'moderate', name: "E150c - Caramelo amónico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2012.3030" },
+  "en:e155": { risk: 'high', name: "E155 - Marrón ht", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2014.3719" },
+  "en:e200": { risk: 'high', name: "E200 - Ácido sórbico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144" },
+  "en:e202": { risk: 'high', name: "E202 - Sorbato potásico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144" },
+  "en:e210": { risk: 'high', name: "E210 - Ácido benzoico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4433" },
+  "en:e211": { risk: 'high', name: "E211 - Benzoato sódico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4433" },
+  "en:e212": { risk: 'high', name: "E212 - Benzoato potásico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4433" },
+  "en:e213": { risk: 'high', name: "E213 - Benzoato cálcico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4433" },
+  "en:e220": { risk: 'high', name: "E220 - Dióxido de azufre", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e221": { risk: 'high', name: "E221 - Sulfito sódico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e222": { risk: 'high', name: "E222 - Sulfito ácido de sodio", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e223": { risk: 'high', name: "E223 - Metabisulfito sódico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e224": { risk: 'high', name: "E224 - Metabisulfito potásico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e226": { risk: 'high', name: "E226 - Sulfito cálcico", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e227": { risk: 'high', name: "E227 - Sulfito ácido de calcio", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e228": { risk: 'high', name: "E228 - Sulfito ácido de potasio", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4438" },
+  "en:e250": { risk: 'high', name: "E250 - Nitrito sódico", efsa_url: "https://zenodo.org/record/1252752/files/EFSAOutputs_KJ_2018.xlsx" },
+  "en:e251": { risk: 'high', name: "E251 - Nitrato sódico i.", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787" },
+  "en:e252": { risk: 'high', name: "E252 - Nitrato potásico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787" },
+  "en:e338": { risk: 'high', name: "E338 - Ácido fosfórico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e339": { risk: 'high', name: "E339 - Fosfatos de sodio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e340": { risk: 'high', name: "E340 - Fosfatos de potasio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e341": { risk: 'high', name: "E341 - Fosfatos de calcio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e343": { risk: 'high', name: "E343 - Fosfatos de magnesio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e407": { risk: 'high', name: "E407 - Carragenatos", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238" },
+  "en:e407a": { risk: 'high', name: "E407a - Alga eucheuma transformada", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238" },
+  "en:e432": { risk: 'moderate', name: "E432 - Monolaurato de sorbitán polioxietilenado", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4152" },
+  "en:e433": { risk: 'moderate', name: "E433 - Monooleato de sorbitán polioxietilenado", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4152" },
+  "en:e434": { risk: 'moderate', name: "E434 - Monopalmitato de sorbitán polioxietilenado", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4152" },
+  "en:e435": { risk: 'moderate', name: "E435 - Monoestearato de sorbitán polioxietilenado", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4152" },
+  "en:e436": { risk: 'moderate', name: "E436 - Triestearato de sorbitán polioxietilenado", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4152" },
+  "en:e450": { risk: 'high', name: "E450 - Difosfatos", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e451": { risk: 'high', name: "E451 - Tripolifosfatos", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e452": { risk: 'high', name: "E452 - Polifosfatos", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674" },
+  "en:e459": { risk: 'high', name: "E459 - Beta-ciclodextrina", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2016.4628" },
+  "en:e473": { risk: 'high', name: "E473 - Sucroésteres de ácidos grasos", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5087" },
+  "en:e481": { risk: 'high', name: "E481 - Estearoil-2-lactilato de sodio", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2013.3144" },
+  "en:e482": { risk: 'high', name: "E482 - Estearoil-2-lactilato de calcio", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2013.3144" },
+  "en:e491": { risk: 'high', name: "E491 - Monoestearato de sorbitano", efsa_url: "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788" },
+  "en:e492": { risk: 'high', name: "E492 - Triestearato de sorbitano", efsa_url: "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788" },
+  "en:e493": { risk: 'high', name: "E493 - Monolaurato de sorbitano", efsa_url: "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788" },
+  "en:e494": { risk: 'high', name: "E494 - Sorbitan monooleate", efsa_url: "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788" },
+  "en:e495": { risk: 'high', name: "E495 - Monopalmitato de sorbitano", efsa_url: "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788" },
+  "en:e507": { risk: 'moderate', name: "E507 - Ácido clorhídrico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751" },
+  "en:e508": { risk: 'moderate', name: "E508 - Cloruro de potasio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751" },
+  "en:e509": { risk: 'moderate', name: "E509 - Cloruro de calcio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751" },
+  "en:e511": { risk: 'moderate', name: "E511 - Cloruro de magnesio", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751" },
+  "en:e621": { risk: 'high', name: "E621 - Glutamato monosódico", efsa_url: "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4910" },
+  "en:e960": { risk: 'moderate', name: "E960 - Glucósidos de esteviol", efsa_url: "http://dx.doi.org/10.2903/j.efsa.2015.4146" },
 };
 
 // --- Name synonyms (es/en/fr) -> E-code tag ---------------------------------
 // Many Spanish labels list additives by name ("conservantes: sorbato potásico")
-// instead of E-codes. This map only covers additives present in
+// instead of E-codes. This map only covers additives already present in
 // ADDITIVES_RISK above; unknown codes are ignored at lookup time.
-// No synonyms were added on 29/12/2026 (that would widen detection).
 export const ADDITIVE_NAME_SYNONYMS: Record<string, string> = {
+  // E200 / E202
+  'acido sorbico': 'en:e200', 'sorbic acid': 'en:e200', 'acide sorbique': 'en:e200',
+  'sorbato potasico': 'en:e202', 'sorbato de potasio': 'en:e202',
+  'potassium sorbate': 'en:e202', 'sorbate de potassium': 'en:e202',
   // E210 / E211 / E212 / E213
   'acido benzoico': 'en:e210', 'benzoic acid': 'en:e210', 'acide benzoique': 'en:e210',
   'benzoato sodico': 'en:e211', 'benzoato de sodio': 'en:e211',
@@ -181,4 +106,9 @@ export const ADDITIVE_NAME_SYNONYMS: Record<string, string> = {
   'monosodium glutamate': 'en:e621', 'glutamate monosodique': 'en:e621', 'msg': 'en:e621',
   // E407 carrageenan
   'carragenanos': 'en:e407', 'carragenatos': 'en:e407', 'carrageenan': 'en:e407', 'carraghenanes': 'en:e407',
+  // E150c caramel
+  'caramelo amonico': 'en:e150c', 'ammonia caramel': 'en:e150c',
+  'caramelo sulfito amonico': 'en:e150d', 'sulphite ammonia caramel': 'en:e150d',
+  // Sweeteners
+  'glucosidos de esteviol': 'en:e960', 'steviol glycosides': 'en:e960',
 };
