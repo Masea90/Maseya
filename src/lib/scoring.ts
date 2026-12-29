@@ -218,7 +218,14 @@ const ALLERGY_KEYWORDS: Record<string, string[]> = {
 function stripDiacritics(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
-const norm = (s: string) => stripDiacritics(String(s || '').toLowerCase());
+// B1 (29/12/2026): "_" and "*" are markup, not label text. Open Food Facts
+// wraps allergens as "_metabisulfito_ sódico" and marks organic items with
+// "*"; both split multi-word phrases and hid additives. Removing them cannot
+// join two ingredients. Measured on the catalogue (2,293 products): 8 change
+// (7 foods gain a sulphite additive, 1 cosmetic stops counting "Aqua***" as
+// an ingredient); no score number moves today because those 7 are capped at
+// 60 for incomplete nutrition data — the hidden -25 will show once complete.
+const norm = (s: string) => stripDiacritics(String(s || '').toLowerCase()).replace(/[_*]/g, '');
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Non-nutritive (intense) sweeteners — Nutri-Score 2023 beverage penalty.
