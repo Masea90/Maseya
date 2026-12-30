@@ -1181,7 +1181,11 @@ const ResultPage = () => {
                   <div className="w-full flex flex-col items-center gap-2">
                     <ScoreBreakdown factors={scoreBreakdown.factors} title={c.whyGeneral} />
                     {personalBreakdown && (
-                      <ScoreBreakdown factors={personalBreakdown.factors} title={c.whyPersonal} />
+                      <ScoreBreakdown
+                        factors={personalBreakdown.factors}
+                        title={c.whyPersonal}
+                        initialOpen={personalBreakdown.score !== score}
+                      />
                     )}
                   </div>
 

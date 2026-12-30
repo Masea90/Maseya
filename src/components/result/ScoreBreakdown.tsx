@@ -5,6 +5,7 @@ import type { ScoreFactor } from '@/lib/scoring';
 interface Props {
   factors: ScoreFactor[];
   title?: string;
+  initialOpen?: boolean;
 }
 
 const toneClasses = (tone: ScoreFactor['tone']) => {
@@ -20,8 +21,8 @@ const fmtDelta = (d: number | null) => {
   return d > 0 ? `+${d}` : `${d}`;
 };
 
-export const ScoreBreakdown = ({ factors, title = '¿Por qué esta nota?' }: Props) => {
-  const [open, setOpen] = useState(false);
+export const ScoreBreakdown = ({ factors, title = '¿Por qué esta nota?', initialOpen = false }: Props) => {
+  const [open, setOpen] = useState(initialOpen);
   if (!factors || factors.length === 0) return null;
   return (
     <div className="w-full max-w-xs">
