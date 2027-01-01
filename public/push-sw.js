@@ -3,8 +3,8 @@
 self.addEventListener('push', (event) => {
   const options = {
     body: 'Un consejo útil sobre etiquetas',
-    icon: '/favicon.png',
-    badge: '/favicon.png',
+    icon: '/pwa-192x192.png',
+    badge: '/badge-96.png',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),
