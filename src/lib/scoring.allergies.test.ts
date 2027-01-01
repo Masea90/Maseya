@@ -62,3 +62,11 @@ test('Negación: no sigue por las comas ni borra ingredientes reales', () => {
   const milk = 'Leche sin lactosa, fermentos';
   assert.equal(check(food('t', 'Leche sin lactosa', milk), 'lactose').detected, true);
 });
+
+test('Plurales en -ces: Nueces sin cáscara 20005733 se detecta como fruto seco', () => {
+  const r = check(food('20005733', 'Nueces sin cáscara', 'Nueces sin cáscara.'), 'nuts');
+  assert.equal(r.detected, true);
+  assert.equal(r.green, false);
+  assert.equal(r.score, 10);
+  assert.equal(check(food('t', 'Producto', 'Harina de peces, sal'), 'fish').detected, true);
+});

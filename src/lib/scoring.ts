@@ -204,8 +204,11 @@ const LACTOSE_COSMETIC = [
 const ALLERGY_KEYWORDS: Record<string, string[]> = {
   gluten: ['wheat', 'gluten', 'barley', 'rye', 'malt', 'spelt', 'trigo', 'cebada', 'centeno'],
   lactose: LACTOSE_FOOD, // default; cosmetics override in personalAlerts
-  nuts: ['almond', 'walnut', 'hazelnut', 'cashew', 'pistachio', 'peanut', 'pecan', 'almendra', 'nuez', 'avellana', 'cacahuete'],
-  fish: ['fish', 'shellfish', 'shrimp', 'crab', 'lobster', 'pescado', 'marisco', 'gamba', 'cangrejo'],
+  // Spanish plurals in -ces ("nuez" → "nueces") are listed explicitly: the
+  // shared plural rule of findKeyword (s/es) is used by the whole engine and
+  // is deliberately left untouched.
+  nuts: ['almond', 'walnut', 'hazelnut', 'cashew', 'pistachio', 'peanut', 'pecan', 'almendra', 'nuez', 'nueces', 'avellana', 'cacahuete'],
+  fish: ['fish', 'shellfish', 'shrimp', 'crab', 'lobster', 'pescado', 'marisco', 'gamba', 'cangrejo', 'peces'],
 };
 
 // --- Text normalization + whole-word keyword matching -----------------------
