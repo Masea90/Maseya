@@ -117,6 +117,7 @@ const COPY = {
     activaPersonalizacion: 'Activa la personalización para saber si este producto es adecuado para tu perfil.',
     activarPersonalizacion: 'Activar personalización',
     noIncompatibilidades: 'No hemos detectado incompatibilidades con tu perfil. Verifica siempre el etiquetado.',
+    personalConFactoresNegativos: 'Hemos detectado factores desfavorables para tu perfil. Revisa el desglose de tu nota personal y verifica siempre el etiquetado.',
     fotografiaParaTi: 'Fotografía la etiqueta para ver si este producto es adecuado para ti.',
     avisoBold: 'Aviso: ',
     avisoBody: 'Maseya ofrece información orientativa basada en datos públicos y en tu perfil. No sustituye el consejo de un médico, dermatólogo o nutricionista. Si tienes alergias graves, verifica siempre el etiquetado oficial del producto.',
@@ -205,6 +206,7 @@ const COPY = {
     activaPersonalizacion: 'Turn on personalization to know if this product suits your profile.',
     activarPersonalizacion: 'Turn on personalization',
     noIncompatibilidades: "We haven't detected incompatibilities with your profile. Always check the label.",
+    personalConFactoresNegativos: "We found factors that may not suit your profile. Check your personal score breakdown and always check the label.",
     fotografiaParaTi: 'Photograph the label to see if this product suits you.',
     avisoBold: 'Notice: ',
     avisoBody: "Maseya offers guidance based on public data and your profile. It doesn't replace advice from a doctor, dermatologist or nutritionist. If you have severe allergies, always check the official product label.",
@@ -293,6 +295,7 @@ const COPY = {
     activaPersonalizacion: 'Active la personnalisation pour savoir si ce produit convient à ton profil.',
     activarPersonalizacion: 'Activer la personnalisation',
     noIncompatibilidades: "Nous n'avons détecté aucune incompatibilité avec ton profil. Vérifie toujours l'étiquetage.",
+    personalConFactoresNegativos: "Nous avons détecté des facteurs défavorables pour ton profil. Consulte le détail de ta note personnelle et vérifie toujours l'étiquetage.",
     fotografiaParaTi: "Photographie l'étiquette pour voir si ce produit te convient.",
     avisoBold: 'Avis : ',
     avisoBody: "Maseya propose des informations indicatives basées sur des données publiques et ton profil. Cela ne remplace pas l'avis d'un médecin, dermatologue ou nutritionniste. En cas d'allergies graves, vérifie toujours l'étiquetage officiel du produit.",
@@ -855,6 +858,7 @@ const ResultPage = () => {
     ? calculatePersonalScoreBreakdown(product, flagged, activeProfile, score)
     : null;
   const personalScore = personalBreakdown ? personalBreakdown.score : score;
+  const hasPersonalNegativeFactors = personalBreakdown?.factors.some(f => f.tone === 'negative') ?? false;
   const psl = scoreLabel(personalScore);
   // Personalization is active only when a real personal breakdown was computed
   // (consent + allowed profile). Otherwise the "Para ti" circle shows a lock.
@@ -1349,7 +1353,9 @@ const ResultPage = () => {
                     ) : alerts.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
                         {hasIngredientData
-                          ? c.noIncompatibilidades
+                          ? hasPersonalNegativeFactors
+                            ? c.personalConFactoresNegativos
+                            : c.noIncompatibilidades
                           : c.fotografiaParaTi}
                       </p>
                     ) : (

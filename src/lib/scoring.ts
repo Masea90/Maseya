@@ -2992,8 +2992,11 @@ export function calculatePersonalScoreBreakdown(
   // The personal layer may only warn, never improve: cap at the general score.
   const capped = clamp100(effective);
   if (capped > baseScore) {
+    const hasNegativeFactors = factors.some(f => f.tone === 'negative');
     factors.push({
-      label: 'Tu perfil no penaliza este producto: coincide con la nota general',
+      label: hasNegativeFactors
+        ? 'Tu perfil ha detectado factores desfavorables, pero los factores positivos compensan su efecto: la nota personal queda limitada a la general'
+        : 'Tu perfil no penaliza este producto: coincide con la nota general',
       delta: null,
       tone: 'neutral',
     });
