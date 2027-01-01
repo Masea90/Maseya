@@ -3,6 +3,7 @@
 // per 6 days, rotating through active tips without repeating until exhausted.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import webpush from "npm:web-push@3.6.7";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +18,18 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // Only the managed scheduled job may run this: it sends real push notifications.
+  const unauthorized = authenticateCronRequest(req);
+  if (unauthorized) return unauthorized;
+
+  // The job fires at 17:00 and 18:00 UTC on Tuesdays; only the run that lands
+  // on 19:00 in Madrid sends, so daylight saving never moves the tip.
+  const madridHour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23" })
+      .format(new Date()),
+  );
+  if (madridHour !== 19) return json({ sent: 0, reason: "not_19h_madrid", madrid_hour: madridHour });
 
   // V2 pair is the valid one; the original stored private key was malformed.
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY_V2") ?? Deno.env.get("VAPID_PUBLIC_KEY");
