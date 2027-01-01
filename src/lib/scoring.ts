@@ -316,6 +316,31 @@ function stripPlantMilks(normalizedText: string): string {
   return t;
 }
 
+// --- Allergy search text (food, personal layer only) ------------------------
+// A negated mention ("sin gluten", "sans gluten", "gluten free", "sem glúten")
+// is not presence: the negated phrase is removed before searching. The
+// negation only extends through "y / ni / et / ou…", NEVER through commas: in
+// "Sin azúcares añadidos, harina de trigo, leche" a negation that followed the
+// commas would delete real ingredients. Worst case of this short scope: a
+// claim such as "sin gluten, lactosa ni huevo" still counts lactose, i.e. it
+// errs towards warning.
+const ALLERGEN_NEG_TERM = '(?:gluten|glutine|lactos[ae]|lacteos?|leche|lait|leite|milk|dairy|frutos secos|frutos de cascara|fruits a coque|nuts?|cacahuetes?|peanuts?|arachides?|almendras?|avellanas?|trigo|wheat|ble|pescado|fish|poisson|mariscos?|crustaceos?|moluscos?|huevos?|soja|soy)\\b';
+const ALLERGEN_NEG_PREFIX = '(?:sin|sans|sem|senza|libres? de|exent[oa]s? de|no contiene|nao contem|ne contient pas de|free from|free of|without)';
+const ALLERGEN_NEGATION_RE = new RegExp(
+  `\\b${ALLERGEN_NEG_PREFIX}\\s+(?:trazas de\\s+)?${ALLERGEN_NEG_TERM}`
+  + `(?:\\s+(?:ni|y|e|et|ou|o|or|and|nor)\\s+(?:(?:sin|sans|sem)\\s+)?${ALLERGEN_NEG_TERM})*`
+  + '|\\b(?:gluten|lactose|dairy|nuts?|peanuts?|wheat|milk)[- ]free\\b'
+  + '|\\b0 ?% ?(?:lactosa|lactose|gluten)\\b',
+  'g',
+);
+
+/** Text prepared for the allergy keyword search of one allergy. */
+function allergySearchText(text: string, allergy: string): string {
+  let t = norm(text).replace(ALLERGEN_NEGATION_RE, ' ');
+  if (allergy === 'lactose') t = stripPlantMilks(t);
+  return t;
+}
+
 // Regex-based cosmetic classification. Handles patterns that would need
 // dozens of keyword entries otherwise: PEGs/PPGs (peg-8, ppg-15…) and CI
 // colour-index codes. CI 75xxx (natural) and CI 77xxx (mineral pigments)
@@ -2785,7 +2810,7 @@ export function calculatePersonalScoreBreakdown(
 
 
   if (isFood) {
-    const lactoseText = stripPlantMilks(norm(combined));
+    const lactoseText = allergySearchText(combined, 'lactose');
     const lactoseTerm = LACTOSE_FOOD.map(k => findKeyword(lactoseText, k)).find(Boolean) || null;
 
     // Declared allergen (manufacturer-tagged allergens_tags) = hard fail.
@@ -2812,10 +2837,10 @@ export function calculatePersonalScoreBreakdown(
       }
     };
 
-    checkAllergy('gluten', ALLERGY_KEYWORDS.gluten, firstTerm(combined, ALLERGY_KEYWORDS.gluten));
+    checkAllergy('gluten', ALLERGY_KEYWORDS.gluten, firstTerm(allergySearchText(combined, 'gluten'), ALLERGY_KEYWORDS.gluten));
     checkAllergy('lactose', LACTOSE_FOOD, lactoseTerm);
-    checkAllergy('nuts', ALLERGY_KEYWORDS.nuts, firstTerm(combined, ALLERGY_KEYWORDS.nuts));
-    checkAllergy('fish', ALLERGY_KEYWORDS.fish, firstTerm(combined, ALLERGY_KEYWORDS.fish));
+    checkAllergy('nuts', ALLERGY_KEYWORDS.nuts, firstTerm(allergySearchText(combined, 'nuts'), ALLERGY_KEYWORDS.nuts));
+    checkAllergy('fish', ALLERGY_KEYWORDS.fish, firstTerm(allergySearchText(combined, 'fish'), ALLERGY_KEYWORDS.fish));
 
     if (isVegan) {
       const t = firstTerm(combined, ANIMAL_KEYWORDS);
@@ -3203,11 +3228,8 @@ export function personalAlerts(
     const hasStructured = allergensTags.length > 0 || tracesTags.length > 0;
     const isUntrustedSource = p.source === 'photo' || p.source === 'maseya';
 
-    // Pre-strip plant-milk phrases for lactose text lookups.
     const rawText = p.ingredients_text || '';
     const rawTagsText = tagsAsText(p);
-    const lactoseTextClean = stripPlantMilks(norm(rawText));
-    const lactoseTagsClean = stripPlantMilks(norm(rawTagsText));
 
     for (const allergy of allergies) {
       if (allergy === 'none') continue;
@@ -3219,18 +3241,17 @@ export function personalAlerts(
       const inAllergens = tagIds ? tagMatches(allergensTags, tagIds) : false;
       const inTraces = tagIds ? tagMatches(tracesTags, tagIds) : false;
 
-      // Text/tag probe with plant-milk exclusion for lactose.
+      // Text/tag probe on the allergy search text (negations and, for
+      // lactose, plant milks removed).
       let hit: ProbeHit | null = null;
       if (kws) {
-        if (allergy === 'lactose') {
-          for (const k of kws) {
-            const inTxt = probeInText(lactoseTextClean, k);
-            if (inTxt) { hit = { source: 'text', term: inTxt }; break; }
-            const inTg = probeInText(lactoseTagsClean, k);
-            if (inTg) { hit = { source: 'tag', term: inTg }; break; }
-          }
-        } else {
-          hit = probeAny(p, kws);
+        const textClean = allergySearchText(rawText, allergy);
+        const tagsClean = allergySearchText(rawTagsText, allergy);
+        for (const k of kws) {
+          const inTxt = probeInText(textClean, k);
+          if (inTxt) { hit = { source: 'text', term: inTxt }; break; }
+          const inTg = probeInText(tagsClean, k);
+          if (inTg) { hit = { source: 'tag', term: inTg }; break; }
         }
       }
 
