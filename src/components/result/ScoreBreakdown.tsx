@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { ScoreFactor } from '@/lib/scoring';
 
@@ -23,6 +23,11 @@ const fmtDelta = (d: number | null) => {
 
 export const ScoreBreakdown = ({ factors, title = '¿Por qué esta nota?', initialOpen = false }: Props) => {
   const [open, setOpen] = useState(initialOpen);
+
+  useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen]);
+
   if (!factors || factors.length === 0) return null;
   return (
     <div className="w-full max-w-xs">
