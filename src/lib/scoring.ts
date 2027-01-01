@@ -195,6 +195,11 @@ const LACTOSE_FOOD = [
   'milk', 'lactose', 'dairy', 'whey', 'casein', 'cream',
   'skimmed milk', 'whole milk', 'milk powder',
   'lait', 'leche', 'lactoserum', 'caseine', 'lacto', 'lactosa', 'suero',
+  // Real dairy terms (Spanish / English).
+  'queso', 'nata', 'mantequilla', 'yogur', 'yogurt', 'yoghurt', 'kefir', 'cuajada', 'requeson',
+  'lacteo', 'lactea', 'lactosuero', 'caseinato', 'caseinate',
+  'mozzarella', 'mascarpone', 'cheddar', 'emmental', 'parmesano', 'parmesan', 'ricotta', 'gouda', 'edam',
+  'cheese', 'butter', 'buttermilk', 'ghee',
 ];
 const LACTOSE_COSMETIC = [
   'milk protein', 'dairy', 'lactose', 'whey protein',
@@ -202,13 +207,36 @@ const LACTOSE_COSMETIC = [
 ];
 
 const ALLERGY_KEYWORDS: Record<string, string[]> = {
-  gluten: ['wheat', 'gluten', 'barley', 'rye', 'malt', 'spelt', 'trigo', 'cebada', 'centeno'],
+  gluten: [
+    'wheat', 'gluten', 'barley', 'rye', 'malt', 'spelt', 'trigo', 'cebada', 'centeno',
+    // Real cereals and derivatives (Spanish / English). Oats ('avena', 'oat')
+    // are dropped when the label carries a gluten-free claim — see
+    // allergySearchText.
+    'avena', 'oat', 'espelta', 'kamut', 'triticale', 'seitan', 'cuscus', 'couscous', 'bulgur', 'malta', 'semolina', 'farro',
+  ],
   lactose: LACTOSE_FOOD, // default; cosmetics override in personalAlerts
   // Spanish plurals in -ces ("nuez" → "nueces") are listed explicitly: the
   // shared plural rule of findKeyword (s/es) is used by the whole engine and
   // is deliberately left untouched.
-  nuts: ['almond', 'walnut', 'hazelnut', 'cashew', 'pistachio', 'peanut', 'pecan', 'almendra', 'nuez', 'nueces', 'avellana', 'cacahuete'],
-  fish: ['fish', 'shellfish', 'shrimp', 'crab', 'lobster', 'pescado', 'marisco', 'gamba', 'cangrejo', 'peces'],
+  nuts: [
+    'almond', 'walnut', 'hazelnut', 'cashew', 'pistachio', 'peanut', 'pecan', 'almendra', 'nuez', 'nueces', 'avellana', 'cacahuete',
+    'anacardo', 'pistacho', 'pacana', 'pecana', 'macadamia', 'cacahuate',
+    'frutos secos', 'fruto seco', 'frutos de cascara', 'fruto de cascara', 'nut',
+  ],
+  // Discarded on purpose after measuring (they match things that are not the
+  // animal): 'dorada' ("quinoa dorada"), 'cod' ("cod. postal"), 'rape' (French
+  // "râpé" = grated), 'polvo', 'choco', 'lieu', 'bar'. Do not add them back.
+  fish: [
+    'fish', 'shellfish', 'shrimp', 'crab', 'lobster', 'pescado', 'marisco', 'gamba', 'cangrejo', 'peces',
+    'pez', 'atun', 'bonito', 'salmon', 'bacalao', 'merluza', 'sardina', 'sardinilla', 'anchoa', 'boqueron',
+    'caballa', 'melva', 'trucha', 'lubina', 'lenguado', 'rodaballo', 'pez espada', 'abadejo', 'panga',
+    'arenque', 'anguila', 'fletan', 'jurel', 'gallineta', 'surimi', 'huevas', 'caviar',
+    'langostino', 'camaron', 'cigala', 'bogavante', 'langosta', 'centollo', 'necora', 'buey de mar', 'percebe', 'krill',
+    'mejillon', 'almeja', 'berberecho', 'ostra', 'vieira', 'zamburina', 'navaja',
+    'calamar', 'sepia', 'pulpo', 'chipiron', 'pota', 'crustaceo', 'molusco', 'cefalopodo',
+    'tuna', 'hake', 'sardine', 'anchovy', 'anchovies', 'mackerel', 'herring', 'trout', 'pollock', 'haddock',
+    'prawn', 'crayfish', 'squid', 'octopus', 'mussel', 'clam', 'oyster', 'scallop', 'crustacean', 'mollusc', 'mollusk',
+  ],
 };
 
 // --- Text normalization + whole-word keyword matching -----------------------
@@ -337,9 +365,31 @@ const ALLERGEN_NEGATION_RE = new RegExp(
   'g',
 );
 
-/** Text prepared for the allergy keyword search of one allergy. */
-function allergySearchText(text: string, allergy: string): string {
-  let t = norm(text).replace(ALLERGEN_NEGATION_RE, ' ');
+// Phrases that contain an allergy keyword but are not the allergen (same idea
+// as PLANT_MILK_PHRASES). Removed before searching.
+const ALLERGY_EXCLUDED_PHRASES: Record<string, string[]> = {
+  gluten: ['trigo sarraceno'],
+  lactose: [
+    'mantequilla de cacahuete', 'mantequilla de cacao', 'mantequilla de almendra', 'nata de coco',
+    'cocoa butter', 'cacao butter', 'peanut butter', 'almond butter', 'cashew butter', 'hazelnut butter',
+    'shea butter', 'nut butter',
+  ],
+  nuts: ['nuez moscada', 'nuez de cola'],
+};
+// Oats only count as gluten when the label makes no gluten-free claim
+// (certified gluten-free oats must not lose points).
+const GLUTEN_FREE_CLAIM_RE = /\b(?:sin|sans|sem|senza|libres? de|exent[oa]s? de|no contiene)\s+(?:trazas de\s+)?glut(?:en|ine)\b|\bgluten[- ]free\b/;
+const OAT_WORDS_RE = /\b(?:avenas?|oats?)\b/g;
+
+/**
+ * Text prepared for the allergy keyword search of one allergy.
+ * `labelText` is where a gluten-free claim is looked for (ingredients + name).
+ */
+function allergySearchText(text: string, allergy: string, labelText: string = text): string {
+  let t = norm(text);
+  if (allergy === 'gluten' && GLUTEN_FREE_CLAIM_RE.test(norm(labelText))) t = t.replace(OAT_WORDS_RE, ' ');
+  t = t.replace(ALLERGEN_NEGATION_RE, ' ');
+  for (const phrase of ALLERGY_EXCLUDED_PHRASES[allergy] || []) t = t.split(norm(phrase)).join(' ');
   if (allergy === 'lactose') t = stripPlantMilks(t);
   return t;
 }
@@ -2840,7 +2890,7 @@ export function calculatePersonalScoreBreakdown(
       }
     };
 
-    checkAllergy('gluten', ALLERGY_KEYWORDS.gluten, firstTerm(allergySearchText(combined, 'gluten'), ALLERGY_KEYWORDS.gluten));
+    checkAllergy('gluten', ALLERGY_KEYWORDS.gluten, firstTerm(allergySearchText(combined, 'gluten', `${p.name || ''} ${combined}`), ALLERGY_KEYWORDS.gluten));
     checkAllergy('lactose', LACTOSE_FOOD, lactoseTerm);
     checkAllergy('nuts', ALLERGY_KEYWORDS.nuts, firstTerm(allergySearchText(combined, 'nuts'), ALLERGY_KEYWORDS.nuts));
     checkAllergy('fish', ALLERGY_KEYWORDS.fish, firstTerm(allergySearchText(combined, 'fish'), ALLERGY_KEYWORDS.fish));
@@ -3248,8 +3298,9 @@ export function personalAlerts(
       // lactose, plant milks removed).
       let hit: ProbeHit | null = null;
       if (kws) {
-        const textClean = allergySearchText(rawText, allergy);
-        const tagsClean = allergySearchText(rawTagsText, allergy);
+        const labelText = `${p.name || ''} ${rawText} ${rawTagsText}`;
+        const textClean = allergySearchText(rawText, allergy, labelText);
+        const tagsClean = allergySearchText(rawTagsText, allergy, labelText);
         for (const k of kws) {
           const inTxt = probeInText(textClean, k);
           if (inTxt) { hit = { source: 'text', term: inTxt }; break; }
