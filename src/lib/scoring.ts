@@ -415,6 +415,71 @@ function allergySearchText(text: string, allergy: string, labelText: string = te
   return t;
 }
 
+// --- "Could not be checked" (food allergies) --------------------------------
+// Absence of data must never be shown as absence of the allergen. Before the
+// green "No hemos detectado…" the engine needs a reason to believe it could
+// read the list. Three signals say it could not:
+//  A. there is no ingredient list (or what is stored is a nutrition table);
+//  B. the list is not in a covered language (Spanish, English, French,
+//     Portuguese): another script, more words of an uncovered language than
+//     of a covered one, or a long list with no recognisable word;
+//  C. the label highlights a declared allergen (Open Food Facts wraps them as
+//     "_Lachs_") that none of our lists recognises.
+// B is a heuristic: a language sharing words with the covered ones can slip
+// through. German, Italian and Catalan are NOT covered on purpose (measured:
+// half coverage adds noise such as "grano" in "arroz de grano largo").
+const ALLERGEN_OTHER_WORDS = [
+  'soja', 'soy', 'soya', 'soybean', 'huevo', 'egg', 'oeuf', 'œuf', 'ovo', 'apio', 'celery', 'celeri', 'aipo',
+  'mostaza', 'mustard', 'moutarde', 'mostarda', 'sesamo', 'sesame', 'gergelim',
+  'sulfito', 'sulphite', 'sulfite', 'disulfito', 'metabisulfito', 'bisulfito', 'dioxido de azufre', 'anhidrido sulfuroso',
+  'altramuz', 'altramuces', 'lupin', 'tremoco', 'lecitina', 'lecithine', 'lecithin',
+  // Highlighted as milk on dairy labels ("fermentos _lácticos_", "_crème_").
+  // Recognised here only: they are not dairy triggers ("ácido láctico" is not milk).
+  'lactico', 'lactica', 'creme', 'crema',
+];
+const COVERED_LANGUAGE_WORDS = new Set((
+  'agua azucar aceite harina leche huevo huevos con y del los las ingredientes puede contener trazas girasol oliva almidon aromas maiz arroz conservador antioxidante emulgente acidulante zumo cebolla ajo vinagre levadura pollo cerdo carne queso polvo sin integral copos tostado ecologico patata mantequilla cacao sal tomate fruta frutas cereales semillas pasas datiles cafe soluble miel natural cebada avena trigo almendras cacahuetes nueces garbanzos lentejas '
+  + 'water sugar oil flour milk egg eggs with and the of may contain salt starch flavouring flavour flavor corn rice preservative antioxidant emulsifier juice onion garlic vinegar yeast chicken pork beef cheese powder from organic nuts almonds walnuts hazelnuts oats wheat seeds dried '
+  + 'eau sucre huile farine lait oeuf oeufs avec et les des peut contenir sel amidon arome aromes mais riz conservateur antioxydant emulsifiant jus oignon ail vinaigre levure poulet porc viande fromage poudre naturel completes flocons graines fibres '
+  + 'acucar oleo farinha leite ovo ovos com pode conter amido aroma milho conservante emulsionante sumo cebola alho levedura frango porco queijo po'
+).split(' '));
+const UNCOVERED_LANGUAGE_WORDS = new Set((
+  'wasser zucker mehl milch weizen und mit zutaten enthalten salz speisesalz starke aromen kann pflanzliche '
+  + 'acqua zucchero olio farina latte uova ingredienti puo contenere sale amido aromi di frumento '
+  + 'zout suiker olie meel melk tarwe ingredienten bevatten bevat '
+  + 'aigua oli llet blat amb pot contenir ous '
+  + 'vand sukker mel maelk hvede og med vatten socker mjol mjolk vete och woda cukier maka mleko sol oraz'
+).split(' '));
+const NON_LATIN_LETTER_RE = /[\u0370-\u1DFF\u1F00-\u1FFF\u2E80-\uD7AF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+
+/** Why the absence of an allergen cannot be asserted for this food, or null. */
+function allergyUnverifiableReason(p: ProductData): string | null {
+  const raw = (p.ingredients_text || '').trim();
+  if (!raw || isNutritionalData(raw)) return 'falta la lista de ingredientes';
+  const t = norm(raw);
+  let covered = 0;
+  let uncovered = 0;
+  for (const w of new Set(t.match(/[a-z]+/g) || [])) {
+    if (COVERED_LANGUAGE_WORDS.has(w)) covered++;
+    else if (UNCOVERED_LANGUAGE_WORDS.has(w)) uncovered++;
+  }
+  const nonLatin = (t.match(NON_LATIN_LETTER_RE) || []).length;
+  const items = t.split(/[,;](?!\d)/).filter(x => x.trim().length > 0).length;
+  if ((nonLatin >= 5 && covered <= 1) || (uncovered >= 2 && uncovered > covered) || (covered === 0 && items >= 3)) {
+    return 'la lista de ingredientes está en un idioma que no cubrimos o no se ha podido leer bien';
+  }
+  const known = [
+    ...ALLERGY_KEYWORDS.gluten, ...LACTOSE_FOOD, ...ALLERGY_KEYWORDS.nuts, ...ALLERGY_KEYWORDS.fish,
+    ...ALLERGEN_OTHER_WORDS,
+  ];
+  const highlighted = /_([^_,;()]{2,40})_/g;
+  let m: RegExpExecArray | null;
+  while ((m = highlighted.exec(raw)) !== null) {
+    if (!findAny(m[1], known)) return `la etiqueta destaca un alérgeno que no reconocemos («${m[1].trim()}»)`;
+  }
+  return null;
+}
+
 // Regex-based cosmetic classification. Handles patterns that would need
 // dozens of keyword entries otherwise: PEGs/PPGs (peg-8, ppg-15…) and CI
 // colour-index codes. CI 75xxx (natural) and CI 77xxx (mineral pigments)
@@ -3305,6 +3370,10 @@ export function personalAlerts(
     const rawText = p.ingredients_text || '';
     const rawTagsText = tagsAsText(p);
 
+    // Without manufacturer-declared tags, "not detected" is only said when the
+    // ingredient list could actually be read.
+    const unverifiable = hasStructured ? null : allergyUnverifiableReason(p);
+
     for (const allergy of allergies) {
       if (allergy === 'none') continue;
       const tagIds = ALLERGY_TAG_IDS[allergy];
@@ -3344,6 +3413,11 @@ export function personalAlerts(
         alerts.push({
           level: 'warn',
           text: `Posible presencia de ${label} detectada en los ingredientes. Verifica el etiquetado del envase.${where}`,
+        });
+      } else if (unverifiable) {
+        alerts.push({
+          level: 'warn',
+          text: `No hemos podido comprobar si contiene ${label}: ${unverifiable}. Revisa el etiquetado del envase.`,
         });
       } else {
         alerts.push({

@@ -129,3 +129,35 @@ test('Idiomas: términos en francés y portugués, y las frases que no son el al
   assert.equal(check(food('t', 'Cacao', 'Cacao en polvo, azúcar'), 'fish').detected, false);
   assert.equal(check(food('t', "Flocons d'avoine sans gluten", "Flocons d'avoine"), 'gluten').detected, false);
 });
+
+test('No comprobable: Salmón ahumado 4056489530268 con la lista en alemán no recibe el tick verde', () => {
+  const p = food('4056489530268', 'Salmon ahumado', '_Lachs_, Speisesalz, Säureregulator: Natriumlactat, Buchenholzrauch,');
+  for (const allergy of ['fish', 'gluten', 'lactose', 'nuts']) {
+    const r = check(p, allergy);
+    assert.equal(r.green, false, allergy);
+    assert.equal(r.unverified, true, allergy);
+    assert.equal(r.score, 60, allergy);
+  }
+});
+
+test('No comprobable: sin lista, en otro alfabeto o con un alérgeno destacado que no reconocemos', () => {
+  assert.equal(check(food('t', 'Atún claro', null), 'fish').unverified, true);
+  assert.equal(check(food('t', 'Producto', '   '), 'gluten').green, false);
+  assert.equal(check(food('t', 'Chocolate', 'Какаова маса, нискомаслено какао на прах, какаово масло, захар'), 'nuts').unverified, true);
+  assert.equal(check(food('t', 'Pizza', 'Weizenmehl, Wasser, Salz, Zucker, Milch'), 'fish').unverified, true);
+  const highlighted = check(food('t', 'Producto', 'Agua, harina de arroz, _Jordnødder_, sal'), 'gluten');
+  assert.equal(highlighted.unverified, true);
+  assert.equal(highlighted.green, false);
+});
+
+test('No comprobable: una lista legible sin el alérgeno conserva el tick verde, y una detección sigue siendo detección', () => {
+  const tuna = food('20094683', 'Atún Claro al Natural', '_Atún_ claro, agua, sal.');
+  assert.equal(check(tuna, 'gluten').green, true);
+  assert.equal(check(tuna, 'gluten').unverified, false);
+  assert.equal(check(tuna, 'fish').detected, true);
+  assert.equal(check(tuna, 'fish').unverified, false);
+  const german = food('t', 'Pizza', 'Weizenmehl, Wasser, Salz, Zucker, _Milch_');
+  const declared = { ...german, allergens_tags: ['en:milk'] };
+  const pr = profile('nuts');
+  assert.ok(personalAlerts(declared, pr).some(a => a.level === 'good' && a.text.startsWith('No hemos detectado')));
+});
