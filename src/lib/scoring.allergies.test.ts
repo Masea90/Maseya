@@ -107,3 +107,25 @@ test('Avena: cuenta como gluten salvo cuando la etiqueta dice «sin gluten»', (
   const withWheat = check(food('t', 'Galletas', 'Avena sin gluten, harina de trigo, sal'), 'gluten');
   assert.equal(withWheat.detected, true);
 });
+
+test('Idiomas: la Nutella 3017620425035 en francés avisa por avellanas y leche, no por gluten', () => {
+  const p = food('3017620425035', 'Nutella', NUTELLA);
+  assert.equal(check(p, 'nuts').detected, true);
+  assert.equal(check(p, 'nuts').score, 10);
+  assert.equal(check(p, 'lactose').detected, true);
+  assert.equal(check(p, 'gluten').detected, false);
+  assert.equal(check(p, 'gluten').score, 60);
+});
+
+test('Idiomas: términos en francés y portugués, y las frases que no son el alérgeno', () => {
+  assert.equal(check(food('t', 'Pain', 'Farine de blé, eau, sel'), 'gluten').detected, true);
+  assert.equal(check(food('t', 'Thon', 'Thon 65%, sauce tomate'), 'fish').detected, true);
+  assert.equal(check(food('t', 'Bolachas', 'Farinha de arroz, manteiga, amêndoas, sal'), 'lactose').detected, true);
+  assert.equal(check(food('t', 'Bolachas', 'Farinha de arroz, manteiga, amêndoas, sal'), 'nuts').detected, true);
+  assert.equal(check(food('t', 'Atum', 'Atum, óleo de girassol, sal'), 'fish').detected, true);
+  assert.equal(check(food('t', 'Lait de coco', 'Eau, noix de coco 60%'), 'nuts').detected, false);
+  assert.equal(check(food('t', 'Chocolat', 'Pâte de cacao, beurre de cacao, sucre de canne'), 'lactose').detected, false);
+  assert.equal(check(food('t', 'Gratin', 'Pommes de terre, emmental râpé, sel'), 'fish').detected, false);
+  assert.equal(check(food('t', 'Cacao', 'Cacao en polvo, azúcar'), 'fish').detected, false);
+  assert.equal(check(food('t', "Flocons d'avoine sans gluten", "Flocons d'avoine"), 'gluten').detected, false);
+});

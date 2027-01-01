@@ -200,6 +200,9 @@ const LACTOSE_FOOD = [
   'lacteo', 'lactea', 'lactosuero', 'caseinato', 'caseinate',
   'mozzarella', 'mascarpone', 'cheddar', 'emmental', 'parmesano', 'parmesan', 'ricotta', 'gouda', 'edam',
   'cheese', 'butter', 'buttermilk', 'ghee',
+  // French / Portuguese.
+  'fromage', 'beurre', 'yaourt', 'babeurre', 'laitier', 'laitiere',
+  'leite', 'queijo', 'manteiga', 'iogurte',
 ];
 const LACTOSE_COSMETIC = [
   'milk protein', 'dairy', 'lactose', 'whey protein',
@@ -213,6 +216,8 @@ const ALLERGY_KEYWORDS: Record<string, string[]> = {
     // are dropped when the label carries a gluten-free claim — see
     // allergySearchText.
     'avena', 'oat', 'espelta', 'kamut', 'triticale', 'seitan', 'cuscus', 'couscous', 'bulgur', 'malta', 'semolina', 'farro',
+    // French / Portuguese ('avoine' and 'aveia' follow the oat rule).
+    'ble', 'froment', 'orge', 'seigle', 'avoine', 'epeautre', 'cevada', 'centeio', 'aveia', 'malte',
   ],
   lactose: LACTOSE_FOOD, // default; cosmetics override in personalAlerts
   // Spanish plurals in -ces ("nuez" → "nueces") are listed explicitly: the
@@ -222,6 +227,9 @@ const ALLERGY_KEYWORDS: Record<string, string[]> = {
     'almond', 'walnut', 'hazelnut', 'cashew', 'pistachio', 'peanut', 'pecan', 'almendra', 'nuez', 'nueces', 'avellana', 'cacahuete',
     'anacardo', 'pistacho', 'pacana', 'pecana', 'macadamia', 'cacahuate',
     'frutos secos', 'fruto seco', 'frutos de cascara', 'fruto de cascara', 'nut',
+    // French / Portuguese.
+    'amande', 'noisette', 'noix', 'cajou', 'pistache', 'arachide', 'fruits a coque', 'fruit a coque',
+    'amendoa', 'avela', 'noz', 'caju', 'pistacio', 'amendoim', 'frutos de casca rija',
   ],
   // Discarded on purpose after measuring (they match things that are not the
   // animal): 'dorada' ("quinoa dorada"), 'cod' ("cod. postal"), 'rape' (French
@@ -236,6 +244,12 @@ const ALLERGY_KEYWORDS: Record<string, string[]> = {
     'calamar', 'sepia', 'pulpo', 'chipiron', 'pota', 'crustaceo', 'molusco', 'cefalopodo',
     'tuna', 'hake', 'sardine', 'anchovy', 'anchovies', 'mackerel', 'herring', 'trout', 'pollock', 'haddock',
     'prawn', 'crayfish', 'squid', 'octopus', 'mussel', 'clam', 'oyster', 'scallop', 'crustacean', 'mollusc', 'mollusk',
+    // French / Portuguese.
+    'poisson', 'thon', 'saumon', 'cabillaud', 'morue', 'merlu', 'colin', 'anchois', 'maquereau', 'maquereaux',
+    'hareng', 'truite', 'crevette', 'crabe', 'homard', 'langoustine', 'moules', 'palourde', 'huitre',
+    'calmar', 'encornet', 'seiche', 'poulpe', 'crustace', 'mollusque', 'fruits de mer',
+    'peixe', 'atum', 'salmao', 'bacalhau', 'pescada', 'sardinha', 'anchova', 'cavala', 'truta',
+    'camarao', 'caranguejo', 'lagosta', 'mexilhao', 'ameijoa', 'lula',
   ],
 };
 
@@ -368,18 +382,25 @@ const ALLERGEN_NEGATION_RE = new RegExp(
 // Phrases that contain an allergy keyword but are not the allergen (same idea
 // as PLANT_MILK_PHRASES). Removed before searching.
 const ALLERGY_EXCLUDED_PHRASES: Record<string, string[]> = {
-  gluten: ['trigo sarraceno'],
+  gluten: ['trigo sarraceno', 'ble noir'],
   lactose: [
     'mantequilla de cacahuete', 'mantequilla de cacao', 'mantequilla de almendra', 'nata de coco',
     'cocoa butter', 'cacao butter', 'peanut butter', 'almond butter', 'cashew butter', 'hazelnut butter',
     'shea butter', 'nut butter',
+    'beurre de cacao', 'beurre de cacahuete', 'beurre de karite', "beurre d'amande", 'beurre d’amande',
+    'manteiga de cacau', 'manteiga de amendoim', 'manteiga de karite',
+    "lait d'amande", 'lait d’amande', "lait d'avoine", 'lait d’avoine',
+    'leite de coco', 'leite de amendoa', 'leite de soja', 'leite de aveia', 'leite de arroz',
   ],
-  nuts: ['nuez moscada', 'nuez de cola'],
+  nuts: [
+    'nuez moscada', 'nuez de cola',
+    'noix de muscade', 'noix de coco', 'noix de cola', 'noz moscada', 'noz-moscada', 'noz de cola', 'noz de coco',
+  ],
 };
 // Oats only count as gluten when the label makes no gluten-free claim
 // (certified gluten-free oats must not lose points).
 const GLUTEN_FREE_CLAIM_RE = /\b(?:sin|sans|sem|senza|libres? de|exent[oa]s? de|no contiene)\s+(?:trazas de\s+)?glut(?:en|ine)\b|\bgluten[- ]free\b/;
-const OAT_WORDS_RE = /\b(?:avenas?|oats?)\b/g;
+const OAT_WORDS_RE = /\b(?:avenas?|oats?|avoines?|aveias?)\b/g;
 
 /**
  * Text prepared for the allergy keyword search of one allergy.
