@@ -85,16 +85,6 @@ export const WelcomeScreen = () => {
     navigate('/login?mode=signup');
   };
 
-  const handleScan = () => {
-    try {
-      localStorage.setItem(ONBOARDING_SKIP_KEY, '1');
-    } catch {
-      /* ignore storage errors (private mode) */
-    }
-    track('welcome_cta', { language: user.language });
-    navigate('/scan');
-  };
-
   return (
     <div className="min-h-[100dvh] bg-[hsl(var(--ms-surface-page))] text-center text-[hsl(var(--ms-ink))] pt-safe pb-safe">
       <div className="mx-auto w-full max-w-lg px-4">
@@ -177,9 +167,6 @@ export const WelcomeScreen = () => {
           <div className="space-y-3">
             <Button onClick={handleSignup} className="w-full h-14 text-base font-semibold rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 leading-tight">
               {c.signup}
-            </Button>
-            <Button onClick={handleScan} variant="outline" className="w-full h-14 text-base font-semibold rounded-2xl border-[hsl(var(--ms-border-hairline))] bg-[hsl(var(--ms-surface-page))] text-[hsl(var(--ms-ink))] hover:bg-[hsl(var(--ms-surface-raised))] leading-tight">
-              {c.scanNoAccount}
             </Button>
           </div>
           <Button onClick={() => navigate('/login')} variant="link" className="h-11 mt-2 text-sm text-[hsl(var(--ms-ink-muted))]">

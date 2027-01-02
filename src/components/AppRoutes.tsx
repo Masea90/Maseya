@@ -41,22 +41,13 @@ const hasLocalOnboarding = (): boolean => {
   }
 };
 
-// Anonymous users who tap "Scan a product" on the welcome screen skip the quiz.
-const hasSkippedOnboarding = (): boolean => {
-  try {
-    return localStorage.getItem('maseya_onboarding_skipped') === '1';
-  } catch {
-    return false;
-  }
-};
-
 
 /**
  * Routing rules for onboarding:
  *   1. Auth + health_profiles row → straight to /scan (skip welcome + quiz)
  *   2. Auth + no health_profiles  → /onboarding/quiz (skip welcome)
- *   3. Anonymous + localStorage   → straight to /scan
- *   4. Otherwise                  → /welcome
+ *   3. Anonymous                  → the gate decides nothing: the route table
+ *      below is the single source of truth (scanning requires an account).
  *
  * For authenticated users we also hydrate localStorage from health_profiles
  * so cross-device personalization works on first load.
@@ -115,8 +106,11 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Anonymous visitors: no browser state is consulted here, so no redirect
+  // can chain with the ones in the anonymous route table.
+  if (!userId) return <>{children}</>;
+
   const onboardingDone = userId ? (hasHealthProfile === true || hasLocalOnboarding()) : hasLocalOnboarding();
-  const anonymousSkipped = !userId && !onboardingDone && hasSkippedOnboarding();
   const path = location.pathname;
 
   // Authenticated user without a health profile → force quiz (skip welcome).
@@ -124,16 +118,6 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
     const allowedForQuiz = ['/onboarding/quiz', '/onboarding/language', '/update-password', '/admin', '/privacy', '/como-funciona', '/cookies', '/aviso-legal'];
     if (!allowedForQuiz.includes(path)) {
       return <Navigate to="/onboarding/quiz" replace />;
-    }
-    return <>{children}</>;
-  }
-
-  // Anonymous user without onboarding → welcome flow (unless they chose to skip).
-  if (!userId && !onboardingDone && !anonymousSkipped) {
-    const allowed = ['/welcome', '/onboarding/quiz', '/onboarding/language', '/update-password', '/login', '/reset-password', '/privacy', '/como-funciona', '/cookies', '/aviso-legal'];
-    // Shared product links (/result/<barcode>) open directly for new visitors.
-    if (!allowed.includes(path) && !/^\/result\/[^/]+$/.test(path)) {
-      return <Navigate to="/welcome" replace />;
     }
     return <>{children}</>;
   }
@@ -187,12 +171,14 @@ export function AppRoutes() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/update-password" element={<UpdatePasswordPage />} />
           <Route path="/welcome" element={<WelcomeScreen />} />
-          <Route path="/onboarding/quiz" element={<OnboardingQuiz />} />
           <Route path="/onboarding/language" element={<LanguageSelect />} />
-          <Route path="/scan" element={<ScannerPage />} />
-          <Route path="/scan/photo" element={<PhotoCapturePage />} />
+          {/* Shared product links stay open without an account. */}
           <Route path="/result/:barcode" element={<ResultPage />} />
-          <Route path="/premium" element={<Navigate to="/scan" replace />} />
+          {/* Scanning requires an account: one hop to sign-up, never chained. */}
+          <Route path="/scan" element={<Navigate to="/login?mode=signup" replace />} />
+          <Route path="/scan/photo" element={<Navigate to="/login?mode=signup" replace />} />
+          <Route path="/premium" element={<Navigate to="/login?mode=signup" replace />} />
+          <Route path="/onboarding/quiz" element={<Navigate to="/login?mode=signup" replace />} />
 
           <Route path="/history" element={<Navigate to="/login" replace />} />
           <Route path="/profile" element={<Navigate to="/login" replace />} />
