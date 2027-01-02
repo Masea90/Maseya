@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '@/lib/analytics';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,8 @@ export const SignupInvite = ({ compact = false }: { compact?: boolean }) => {
   const { user } = useUser();
   const c = COPY[user.language] ?? COPY.es;
 
+  const [dismissed, setDismissed] = useState(false);
+
   const promptTracked = useRef(false);
   useEffect(() => {
     if (promptTracked.current) return;
@@ -48,11 +50,12 @@ export const SignupInvite = ({ compact = false }: { compact?: boolean }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const skipToScan = () => {
+  const dismiss = () => {
     track('signup_invite_dismissed');
-    try { localStorage.setItem('maseya_onboarding_skipped', '1'); } catch { /* ignore */ }
-    navigate('/scan', { replace: true });
+    setDismissed(true);
   };
+
+  if (dismissed) return null;
 
   const body = (
     <div className="space-y-4 text-center">
@@ -72,7 +75,7 @@ export const SignupInvite = ({ compact = false }: { compact?: boolean }) => {
         >
           {c.create}
         </Button>
-        <Button variant="ghost" className="w-full rounded-2xl" onClick={skipToScan}>
+        <Button variant="ghost" className="w-full rounded-2xl" onClick={dismiss}>
           {c.notNow}
         </Button>
         <p className="text-xs text-muted-foreground pt-1">{c.noSpam}</p>
