@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,6 +8,19 @@
 
 @layer base {
   :root {
+    /* New Maseya system: currently consumed only by /welcome. */
+    --ms-surface-page: 0 0% 100%;
+    --ms-surface-raised: 60 9% 96%;
+    --ms-border-hairline: 40 8% 90%;
+    --ms-ink: 60 4% 10%;
+    --ms-ink-muted: 48 3% 42%;
+    --ms-personal: 260 44% 44%;
+    --ms-personal-soft: 260 53% 95%;
+    --ms-score-excellent: 150 68% 29%;
+    --ms-score-good: 111 43% 44%;
+    --ms-score-fair: 32 95% 44%;
+    --ms-score-bad: 3 67% 47%;
+
     /* #F8FAF9 off white */
     --background: 150 18% 98%;
     --foreground: 0 0% 11%; /* #1B1B1B */
