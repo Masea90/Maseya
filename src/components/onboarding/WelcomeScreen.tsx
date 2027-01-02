@@ -102,7 +102,7 @@ export const WelcomeScreen = () => {
           <div className="grid grid-cols-[1fr_auto_1fr] items-center mb-8">
             <div />
             <div className="flex items-center justify-center gap-2 text-primary">
-              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-lg">🌿</span>
+              <img src="/pwa-512x512.png" alt="" aria-hidden className="h-9 w-9 rounded-2xl" />
               <span className="font-display font-bold tracking-normal">{c.brand}</span>
             </div>
             <div className="flex justify-end"><LanguageSwitcher variant="dark" /></div>
@@ -117,22 +117,21 @@ export const WelcomeScreen = () => {
         <section className="space-y-4 text-left mb-6">
           {[
             { label: c.ex1Label, general: c.ex1aCond, personal: c.ex1bCond, a: c.ex1aVerdict, b: c.ex1bVerdict, aWord: scoreWords.fair, bWord: '', aColor: 'text-[hsl(var(--ms-score-fair))]', bColor: 'text-[hsl(var(--ms-score-bad))]' },
-            { label: c.ex2Label, general: c.ex2aCond, personal: c.ex2bCond, a: c.ex2aVerdict, b: c.ex2bVerdict, aWord: scoreWords.excellent, bWord: scoreWords.good, aColor: 'text-[hsl(var(--ms-score-excellent))]', bColor: 'text-[hsl(var(--ms-score-good))]' },
           ].map(example => (
             <article key={example.label} className="overflow-hidden rounded-2xl border border-[hsl(var(--ms-border-hairline))]">
               <h2 className="px-4 py-4 font-['Fraunces'] text-[22px] font-semibold tracking-normal">{example.label}</h2>
               <div className="flex items-center justify-between gap-3 bg-[hsl(var(--ms-surface-raised))] px-4 py-3">
                 <p className="text-sm leading-5">{example.general}</p>
-                <p className={`shrink-0 text-right ${example.aColor}`}>
-                  <span className="block font-['Fraunces'] text-2xl font-semibold">{example.a}</span>
-                  <span className="block text-xs font-semibold">{example.aWord}</span>
+                <p className="shrink-0 text-right">
+                  <span className={`block font-['Fraunces'] text-2xl font-semibold ${example.aColor}`}>{example.a}</span>
+                  <span className="block text-xs font-semibold text-[hsl(var(--ms-ink))]">{example.aWord}</span>
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3 bg-[hsl(var(--ms-personal-soft))] px-4 py-3">
                 <p className="text-sm leading-5 font-medium text-[hsl(var(--ms-personal))]">{example.personal}</p>
-                <p className={`shrink-0 text-right ${example.bColor}`}>
-                  <span className={`block text-2xl font-semibold ${example.bWord ? "font-['Fraunces']" : ''}`}>{example.b}</span>
-                  {example.bWord && <span className="block text-xs font-semibold">{example.bWord}</span>}
+                <p className="shrink-0 text-right">
+                  <span className={`block text-2xl font-semibold ${/^\d+\/100$/.test(example.b) ? "font-['Fraunces']" : 'font-body'} ${example.bColor}`}>{example.b}</span>
+                  {example.bWord && <span className="block text-xs font-semibold text-[hsl(var(--ms-ink))]">{example.bWord}</span>}
                 </p>
               </div>
             </article>
