@@ -120,14 +120,14 @@ export const WelcomeScreen = () => {
           ].map(example => (
             <article key={example.label} className="overflow-hidden rounded-2xl border border-[hsl(var(--ms-border-hairline))]">
               <h2 className="px-4 py-4 font-['Fraunces'] text-[22px] font-semibold tracking-normal">{example.label}</h2>
-              <div className="flex items-center justify-between gap-3 bg-[hsl(var(--ms-surface-raised))] px-4 py-3">
+              <div className="flex items-center justify-between gap-3 border-t border-[hsl(var(--ms-border-hairline))] bg-[hsl(var(--ms-surface-page))] px-4 py-3">
                 <p className="text-sm leading-5">{example.general}</p>
                 <p className="shrink-0 text-right">
                   <span className={`block font-['Fraunces'] text-2xl font-semibold ${example.aColor}`}>{example.a}</span>
                   <span className="block text-xs font-semibold text-[hsl(var(--ms-ink))]">{example.aWord}</span>
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-3 bg-[hsl(var(--ms-personal-soft))] px-4 py-3">
+              <div className="flex items-center justify-between gap-3 border-t border-[hsl(var(--ms-border-hairline))] bg-[hsl(var(--ms-personal-soft))] px-4 py-3">
                 <p className="text-sm leading-5 font-medium text-[hsl(var(--ms-personal))]">{example.personal}</p>
                 <p className="shrink-0 text-right">
                   <span className={`block text-2xl font-semibold ${/^\d+\/100$/.test(example.b) ? "font-['Fraunces']" : 'font-body'} ${example.bColor}`}>{example.b}</span>
