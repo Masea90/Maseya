@@ -88,7 +88,7 @@ export const FavoriteButton = ({ barcode, className }: Props) => {
           <DialogHeader className="sr-only">
             <DialogTitle>{c.add}</DialogTitle>
           </DialogHeader>
-          <SignupInvite compact />
+          <SignupInvite compact onDismiss={() => setShowInvite(false)} />
         </DialogContent>
       </Dialog>
     </>

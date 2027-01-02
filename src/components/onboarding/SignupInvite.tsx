@@ -34,7 +34,7 @@ const COPY = {
  * (health quiz / health profile editing). The personal layer is a
  * registered-user feature; scanning and the general score stay open.
  */
-export const SignupInvite = ({ compact = false }: { compact?: boolean }) => {
+export const SignupInvite = ({ compact = false, onDismiss }: { compact?: boolean; onDismiss?: () => void }) => {
   const navigate = useNavigate();
   const { user } = useUser();
   const c = COPY[user.language] ?? COPY.es;
@@ -52,7 +52,11 @@ export const SignupInvite = ({ compact = false }: { compact?: boolean }) => {
 
   const dismiss = () => {
     track('signup_invite_dismissed');
-    setDismissed(true);
+    if (onDismiss) {
+      onDismiss();
+    } else {
+      setDismissed(true);
+    }
   };
 
   if (dismissed) return null;
